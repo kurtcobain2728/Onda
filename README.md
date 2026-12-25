@@ -1,134 +1,138 @@
 <p align="center">
-  <img src="assets/onda-banner.png" alt="Onda — your stickers, with sound" width="100%">
+  <a href="README.en.md">English</a> · <b>Español</b>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white&style=flat-square" alt="Platform: Android">
+  <img src="assets/es/onda-banner.png" alt="Onda — tus stickers, con sonido" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Plataforma-Android-3DDC84?logo=android&logoColor=white&style=flat-square" alt="Plataforma: Android">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white&style=flat-square" alt="Kotlin + Jetpack Compose">
-  <img src="https://img.shields.io/badge/Status-Design%20%C2%B7%20mockups-FF8A1E?style=flat-square" alt="Status: design and mockups">
-  <img src="https://img.shields.io/badge/Price-Free-0B7F6F?style=flat-square" alt="Free">
+  <img src="https://img.shields.io/badge/Estado-Dise%C3%B1o%20%C2%B7%20maquetas-FF8A1E?style=flat-square" alt="Estado: diseño y maquetas">
+  <img src="https://img.shields.io/badge/Precio-Gratis-0B7F6F?style=flat-square" alt="Gratis">
 </p>
 
 <h1 align="center">Onda</h1>
 
-<p align="center"><b>Turn photos, videos and GIFs into WhatsApp sticker packs — with sound.</b></p>
+<p align="center"><b>Convierte fotos, videos y GIFs en packs de stickers para WhatsApp, con sonido.</b></p>
 
-> **Project status:** early design. This repository holds the concept, the UI mockups and the plan. The Android app is the next step.
+> **Estado del proyecto:** diseño temprano. Este repositorio contiene el concepto, las maquetas de la interfaz y el plan. El siguiente paso es la app Android.
 
-## What is Onda?
+## ¿Qué es Onda?
 
-Onda is a free Android app, written in Kotlin, that turns the media already on your phone into **WhatsApp sticker packs with optional sound**.
+Onda es una app Android gratuita, escrita en Kotlin, que convierte el contenido que ya está en tu teléfono en **packs de stickers para WhatsApp, con sonido opcional**.
 
-Pick a photo, a video or a GIF, choose exactly which stretch becomes the sticker, and optionally attach a sound clipped to the exact moment. When someone taps the sticker in WhatsApp, it plays.
+Elige una foto, un video o un GIF, decide exactamente qué tramo se convierte en sticker y, si quieres, agrégale un sonido recortado al momento exacto. Cuando alguien toca el sticker en WhatsApp, suena.
 
-WhatsApp opened *Sticker Sounds* to third-party sticker packs in December 2026. Onda is built around that: everything runs on-device, there is no account and nothing is uploaded. The interface ships in Spanish and English.
+WhatsApp abrió *Sticker Sounds* (sonido en stickers) a los packs de terceros en diciembre de 2026. Onda está construida alrededor de eso: todo corre en el dispositivo, no hay cuenta y nada se sube. La interfaz viene en español e inglés.
 
-## Screens
+## Pantallas
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="assets/screen-packs.png" alt="Onda home screen with sticker packs" width="200"><br><b>Packs</b><br><sub>Every pack lives on your phone</sub></td>
-    <td align="center" width="25%"><img src="assets/screen-clip.png" alt="Clip selector for a video or GIF sticker" width="200"><br><b>Clip selector</b><br><sub>Pick the exact stretch of a video or GIF</sub></td>
-    <td align="center" width="25%"><img src="assets/screen-sound.png" alt="Audio waveform trimmer for sticker sounds" width="200"><br><b>Sound trimmer</b><br><sub>Clip the sound that plays on tap</sub></td>
-    <td align="center" width="25%"><img src="assets/screen-pack.png" alt="Pack builder with the Add to WhatsApp button" width="200"><br><b>Pack &amp; add</b><br><sub>3–30 stickers, then Add to WhatsApp</sub></td>
+    <td align="center" width="25%"><img src="assets/es/screen-packs.png" alt="Pantalla de inicio de Onda con los packs de stickers" width="200"><br><b>Packs</b><br><sub>Cada pack vive en tu teléfono</sub></td>
+    <td align="center" width="25%"><img src="assets/es/screen-clip.png" alt="Selector de tramo para un sticker de video o GIF" width="200"><br><b>Selector de tramo</b><br><sub>Elige el tramo exacto de un video o GIF</sub></td>
+    <td align="center" width="25%"><img src="assets/es/screen-sound.png" alt="Recorte de sonido con waveform" width="200"><br><b>Recorte de sonido</b><br><sub>Elige el sonido que suena al tocar</sub></td>
+    <td align="center" width="25%"><img src="assets/es/screen-pack.png" alt="Constructor de packs con el botón Agregar a WhatsApp" width="200"><br><b>Pack y envío</b><br><sub>De 3 a 30 stickers y «Agregar a WhatsApp»</sub></td>
   </tr>
 </table>
 
-<sub>Mockups of the planned UI (English). The app is designed in Spanish and English from day one.</sub>
+<sub>Maquetas de la interfaz planeada (en español). La app está pensada en español e inglés desde el día uno.</sub>
 
-## What it does
+## Qué hace
 
-| Feature | Details |
+| Función | Detalles |
 | --- | --- |
-| **Photos → stickers** | Any image becomes a 512 × 512 static WebP sticker (≤ 100 KB), framed with Fit, Fill or background Cutout. |
-| **Videos & GIFs → animated stickers** | Trim the clip (≤ 10 s) and convert it to an animated WebP (≤ 500 KB). |
-| **Two independent ranges** | A filmstrip picks the stretch of the video or GIF; a separate waveform picks the stretch of the audio. They don't have to match. |
-| **Sound on any sticker** | Optional on static and animated stickers alike — the video's own audio track or any audio file on the phone. |
-| **Extras** | Text, doodles and background cutout right in the sticker editor. |
-| **Pack builder** | 3 to 30 stickers per pack, all static or all animated; emoji tags, auto tray icon and pack versioning. |
-| **One-tap Add to WhatsApp** | Onda validates every WhatsApp limit before opening WhatsApp's own confirmation sheet. |
-| **Auto-fit engine** | Quality and frame rate are tuned automatically until each sticker fits WhatsApp's size budget. |
-| **Local-first & bilingual** | No account, no cloud, no uploads. Spanish and English UI. |
+| **Fotos → stickers** | Cualquier imagen se convierte en un sticker WebP estático de 512 × 512 (≤ 100 KB), con encuadre Ajustar, Llenar o Quitar fondo. |
+| **Videos y GIFs → stickers animados** | Recorta el tramo (≤ 10 s) y conviértelo en un WebP animado (≤ 500 KB). |
+| **Dos rangos independientes** | Un filmstrip elige el tramo del video o GIF; un waveform aparte elige el tramo del audio. No tienen que coincidir. |
+| **Sonido en cualquier sticker** | Opcional en stickers estáticos y animados por igual: la pista de audio del propio video o cualquier archivo de audio del teléfono. |
+| **Extras** | Texto, dibujos y quitar fondo directamente en el editor del sticker. |
+| **Constructor de packs** | De 3 a 30 stickers por pack, todos estáticos o todos animados; emojis, ícono de bandeja automático y versionado del pack. |
+| **Agregar a WhatsApp en un toque** | Onda valida todos los límites de WhatsApp antes de abrir la pantalla de confirmación de la propia app. |
+| **Auto-ajuste** | La calidad y los fps se ajustan solos hasta que cada sticker entra en el límite de tamaño. |
+| **Local y bilingüe** | Sin cuenta, sin nube, sin subidas. Interfaz en español e inglés. |
 
-## How it works
+## Cómo funciona
 
-1. **Pick media** — a photo, a video or a GIF from the gallery.
-2. **Frame & trim** — Fit, Fill or Cutout on the 512 × 512 canvas, then drag the filmstrip handles to choose the clip (10 s max).
-3. **Add sound (optional)** — the video's own audio track or a file from the phone, trimmed on a waveform (10 s max).
-4. **Polish** — text, doodles and background cutout.
-5. **Save to a pack** — 3 to 30 stickers, all static or all animated.
-6. **Add to WhatsApp** — Onda exposes the pack through Android's sticker-pack contract; WhatsApp shows its preview and the user confirms.
+1. **Elige el contenido** — una foto, un video o un GIF de la galería.
+2. **Encuadra y recorta** — Ajustar, Llenar o Quitar fondo sobre el lienzo de 512 × 512; después arrastra las manijas del filmstrip para elegir el tramo (máx. 10 s).
+3. **Agrega sonido (opcional)** — la pista del propio video o un archivo del teléfono, recortado sobre un waveform (máx. 10 s).
+4. **Pule** — texto, dibujos y quitar fondo.
+5. **Guarda en un pack** — de 3 a 30 stickers, todos estáticos o todos animados.
+6. **Agrega a WhatsApp** — Onda expone el pack mediante el contrato de sticker packs de Android; WhatsApp muestra la vista previa y el usuario confirma.
 
-### WhatsApp's rules, handled for you
+### Las reglas de WhatsApp, ya resueltas
 
-| Rule | Limit |
+| Regla | Límite |
 | --- | --- |
-| Canvas | 512 × 512 px, WebP |
-| Static sticker | ≤ 100 KB |
-| Animated sticker | ≤ 500 KB, ≤ 10 s, frames ≥ 8 ms |
-| Pack | 3–30 stickers, all static or all animated |
-| Tray icon | 96 × 96 px PNG, ≤ 50 KB |
-| Sound | ≤ 10 s, ≤ 256 KB per sound (Onda targets ≤ 100 KB); Opus in Ogg (`.opus`, recommended) or AAC in MP4 (`.m4a`) |
-| Sound playback | Muted by default in WhatsApp — it plays when the sticker is tapped |
-| WhatsApp version | Android 2.26.48.10+ for sound stickers |
+| Lienzo | 512 × 512 px, WebP |
+| Sticker estático | ≤ 100 KB |
+| Sticker animado | ≤ 500 KB, ≤ 10 s, frames ≥ 8 ms |
+| Pack | 3–30 stickers, todos estáticos o todos animados |
+| Ícono de bandeja | PNG de 96 × 96 px, ≤ 50 KB |
+| Sonido | ≤ 10 s y ≤ 256 KB por sonido (Onda apunta a ≤ 100 KB); Opus en Ogg (`.opus`, recomendado) o AAC en MP4 (`.m4a`) |
+| Reproducción | Silenciado por defecto en WhatsApp; suena cuando se toca el sticker |
+| Versión de WhatsApp | Android 2.26.48.10+ para sonido |
 
-- A single invalid sound makes WhatsApp reject the **whole pack**, so Onda validates duration, size and container on-device before opening WhatsApp.
-- Sounds are encoded as mono Opus at 32 kbps with normalized loudness and gapless timestamps.
-- Whenever a sticker or its sound changes, Onda bumps the pack version so WhatsApp picks up the update.
-- Older WhatsApp versions still add the pack, just without sounds.
+- Un solo sonido inválido hace que WhatsApp rechace el **pack completo**; por eso Onda valida duración, tamaño y contenedor en el dispositivo antes de abrir WhatsApp.
+- Los sonidos se codifican en Opus mono a 32 kbps, con sonoridad normalizada y marcas de tiempo sin huecos.
+- Cada vez que cambia un sticker o su sonido, Onda sube la versión del pack para que WhatsApp tome la actualización.
+- Las versiones viejas de WhatsApp agregan el pack igual, pero sin sonido.
 
-## Built with
+## Tecnologías
 
-| Layer | Choice |
+| Capa | Elección |
 | --- | --- |
-| Language | Kotlin |
+| Lenguaje | Kotlin |
 | UI | Jetpack Compose + Material 3 |
-| Preview & playback | AndroidX Media3 |
-| Media pipeline | FFmpeg with `libwebp` and `libopus` (custom LGPL build — FFmpegKit was retired in 2025) |
-| Storage | Room + app-private files |
-| WhatsApp integration | Sticker `ContentProvider` + `ENABLE_STICKER_PACK` intent, with whitelist check |
-| Minimum Android | Android 8.0+ (planned) |
+| Vista previa y reproducción | AndroidX Media3 |
+| Pipeline de medios | FFmpeg con `libwebp` y `libopus` (compilación LGPL propia — FFmpegKit fue retirado en 2025) |
+| Almacenamiento | Room + archivos privados de la app |
+| Integración con WhatsApp | `ContentProvider` de stickers + intent `ENABLE_STICKER_PACK`, con verificación de whitelist |
+| Android mínimo | Android 8.0+ (planeado) |
 
-There is no server and no backend.
+No hay servidor ni backend.
 
-## Roadmap
+## Hoja de ruta
 
 **MVP (v0.1)**
 
-- [ ] Project setup: Kotlin + Compose + custom FFmpeg build
-- [ ] Photo → static WebP sticker (≤ 100 KB auto-fit)
-- [ ] Video & GIF → animated WebP (≤ 500 KB, ≤ 10 s)
-- [ ] Dual trim: clip filmstrip + audio waveform
-- [ ] Sound from the video track or an audio file, optional, for static and animated stickers
-- [ ] Extras: text, doodles, background cutout
-- [ ] Pack builder (3–30 stickers, emoji tags, tray icon, versioning)
-- [ ] Sticker ContentProvider + Add to WhatsApp flow + on-device validation
-- [ ] Spanish & English UI
+- [ ] Setup del proyecto: Kotlin + Compose + build propio de FFmpeg
+- [ ] Foto → sticker WebP estático (auto-ajuste ≤ 100 KB)
+- [ ] Video y GIF → WebP animado (≤ 500 KB, ≤ 10 s)
+- [ ] Doble recorte: filmstrip del clip + waveform del audio
+- [ ] Sonido desde la pista del video o un archivo, opcional, para estáticos y animados
+- [ ] Extras: texto, dibujos y quitar fondo
+- [ ] Constructor de packs (3–30 stickers, emojis, ícono de bandeja, versionado)
+- [ ] ContentProvider de stickers + flujo Agregar a WhatsApp + validación en el dispositivo
+- [ ] Interfaz en español e inglés
 
-**Next (v0.2)**
+**Siguiente (v0.2)**
 
-- [ ] Export / import a pack file to swap packs with friends — still fully on-device
-- [ ] Voice recording as a sound source
-- [ ] Quality presets and batch editing
+- [ ] Exportar / importar un pack como archivo para compartirlo con amigos — todo sigue en el dispositivo
+- [ ] Grabación de voz como fuente de sonido
+- [ ] Presets de calidad y edición por lotes
 
-**Later**
+**Más adelante**
 
-- [ ] iOS app (Swift) following the same pack contract
-- [ ] Optional community gallery — not planned for now
+- [ ] App iOS (Swift) siguiendo el mismo contrato de packs
+- [ ] Galería comunitaria opcional — por ahora no está planeada
 
-**Release**
+**Lanzamiento**
 
-- [ ] Google Play closed test (12 testers · 14 days)
-- [ ] Production launch
+- [ ] Prueba cerrada en Google Play (12 testers · 14 días)
+- [ ] Lanzamiento a producción
 
-## Privacy
+## Privacidad
 
-Everything stays on your phone. Onda has no accounts and no backend: your photos, clips, sounds and packs never leave the device. A pack is only handed to WhatsApp when you tap **Add to WhatsApp** and confirm inside WhatsApp.
+Todo se queda en tu teléfono. Onda no tiene cuentas ni backend: tus fotos, clips, sonidos y packs nunca salen del dispositivo. Un pack solo se entrega a WhatsApp cuando tocas **Agregar a WhatsApp** y confirmas dentro de WhatsApp.
 
-## Team
+## Equipo
 
-Built by [@kurtcobain2728](https://github.com/kurtcobain2728) and [@Gerardl14](https://github.com/Gerardl14).
+Hecho por [@kurtcobain2728](https://github.com/kurtcobain2728) y [@Gerardl14](https://github.com/Gerardl14).
 
-## Disclaimer
+## Aviso legal
 
-Onda is an independent project and is not affiliated with, endorsed by, or sponsored by WhatsApp or Meta Platforms, Inc. "WhatsApp" is a trademark of Meta Platforms, Inc., used here only to describe compatibility. Use only media and audio you have the rights to use.
+Onda es un proyecto independiente y no está afiliado, respaldado ni patrocinado por WhatsApp ni por Meta Platforms, Inc. «WhatsApp» es una marca de Meta Platforms, Inc. y se menciona aquí solo para describir compatibilidad. Usa únicamente contenido y audio sobre los que tengas derechos.
