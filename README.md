@@ -17,7 +17,7 @@
 
 <p align="center"><b>Convierte fotos, videos y GIFs en packs de stickers para WhatsApp, con sonido.</b></p>
 
-> **Estado del proyecto:** diseño temprano. Este repositorio contiene el concepto, las maquetas de la interfaz y el plan. El siguiente paso es la app Android.
+> **Estado del proyecto:** frontend Android en marcha. La app (Kotlin + Jetpack Compose) ya vive en `app/`: pantallas, estados vacíos, reglas de WhatsApp y tests; el backend de medios (galería, encoding, puente con WhatsApp) es el siguiente paso.
 
 ## ¿Qué es Onda?
 
@@ -96,6 +96,8 @@ WhatsApp abrió *Sticker Sounds* (sonido en stickers) a los packs de terceros en
 No hay servidor ni backend.
 
 ## Hoja de ruta
+
+**Hecho:** el frontend completo de la app (pantallas, navegación, estados vacíos, reglas y tests) en `app/`.
 
 **MVP (v0.1)**
 

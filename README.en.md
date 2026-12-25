@@ -17,7 +17,7 @@
 
 <p align="center"><b>Turn photos, videos and GIFs into WhatsApp sticker packs — with sound.</b></p>
 
-> **Project status:** early design. This repository holds the concept, the UI mockups and the plan. The Android app is the next step.
+> **Project status:** Android frontend underway. The app (Kotlin + Jetpack Compose) already lives in `app/`: screens, empty states, WhatsApp rules and tests; the media backend (gallery, encoding, WhatsApp bridge) is the next step.
 
 ## What is Onda?
 
@@ -96,6 +96,8 @@ WhatsApp opened *Sticker Sounds* to third-party sticker packs in December 2026. 
 There is no server and no backend.
 
 ## Roadmap
+
+**Done:** the complete app frontend (screens, navigation, empty states, rules and tests) in `app/`.
 
 **MVP (v0.1)**
 
