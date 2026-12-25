@@ -1,6 +1,7 @@
 package com.onda.stickers
 
 import com.onda.stickers.domain.FrameMode
+import com.onda.stickers.domain.MediaItem
 import com.onda.stickers.domain.MediaKind
 import com.onda.stickers.domain.PackKind
 import com.onda.stickers.domain.SoundSource
@@ -10,17 +11,18 @@ import com.onda.stickers.domain.WaRules
 import com.onda.stickers.domain.canAddSticker
 import com.onda.stickers.domain.canAddToWhatsApp
 import com.onda.stickers.domain.formatSeconds
-import com.onda.stickers.domain.kbFraction
 import com.onda.stickers.domain.markedInWhatsApp
+import com.onda.stickers.domain.newDraft
 import com.onda.stickers.domain.packAccepts
 import com.onda.stickers.domain.renamed
+import com.onda.stickers.domain.replacePack
 import com.onda.stickers.domain.sanitizeTrim
-import com.onda.stickers.domain.seedPacks
 import com.onda.stickers.domain.soundCount
 import com.onda.stickers.domain.withSticker
 import com.onda.stickers.domain.withoutSticker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,8 +30,6 @@ class OndaDomainTest {
 
     private fun sticker(id: String, hasSound: Boolean = false) = Sticker(
         id = id,
-        emoji = "😹",
-        gradient = 0,
         hasSound = hasSound,
         soundSeconds = if (hasSound) 4.2f else null,
         frameMode = FrameMode.FIT,
@@ -49,31 +49,13 @@ class OndaDomainTest {
     )
 
     @Test
-    fun `seed catalog matches the README mockups`() {
-        val packs = seedPacks()
-        assertEquals(listOf("Reacciones", "Cafecito", "Memes", "Gatitos"), packs.map { it.name })
-        val reactions = packs.first()
-        assertEquals(PackKind.ANIMATED, reactions.kind)
-        assertEquals(12, reactions.stickers.size)
-        assertEquals(4, reactions.soundCount())
-        assertTrue(reactions.inWhatsApp)
-        val gatitos = packs.last()
-        assertEquals(PackKind.STATIC, gatitos.kind)
-        assertEquals(0, gatitos.soundCount())
-        assertFalse(gatitos.inWhatsApp)
-        packs.forEach { p ->
-            p.stickers.forEach { assertTrue(it.emoji.isNotBlank()) }
-        }
-    }
-
-    @Test
     fun `pack needs 3 to 30 stickers to be added to WhatsApp`() {
         assertFalse(pack(count = 0).canAddToWhatsApp())
         assertFalse(pack(count = 2).canAddToWhatsApp())
         assertTrue(pack(count = 3).canAddToWhatsApp())
         assertTrue(pack(count = 30).canAddToWhatsApp())
-        assertEquals(WaRules.MIN_STICKERS, 3)
-        assertEquals(WaRules.MAX_STICKERS, 30)
+        assertEquals(3, WaRules.MIN_STICKERS)
+        assertEquals(30, WaRules.MAX_STICKERS)
     }
 
     @Test
@@ -118,6 +100,15 @@ class OndaDomainTest {
     }
 
     @Test
+    fun `replacing a pack only touches the matching id`() {
+        val a = pack(id = "a", count = 1)
+        val b = pack(id = "b", count = 2)
+        val updated = listOf(a, b).replacePack(b.renamed("New name"))
+        assertEquals("Test", updated[0].name)
+        assertEquals("New name", updated[1].name)
+    }
+
+    @Test
     fun `static packs only accept photos and animated packs accept video or gif`() {
         assertTrue(PackKind.STATIC.packAccepts(MediaKind.PHOTO))
         assertFalse(PackKind.STATIC.packAccepts(MediaKind.VIDEO))
@@ -132,6 +123,27 @@ class OndaDomainTest {
         assertEquals(SoundSource.VIDEO_TRACK, SoundSource.defaultFor(MediaKind.VIDEO))
         assertEquals(SoundSource.AUDIO_FILE, SoundSource.defaultFor(MediaKind.GIF))
         assertEquals(SoundSource.AUDIO_FILE, SoundSource.defaultFor(MediaKind.PHOTO))
+    }
+
+    @Test
+    fun `new draft starts clean with the full 10 second window`() {
+        val media = MediaItem(id = "m1", kind = MediaKind.VIDEO, label = "clip.mp4")
+        val draft = newDraft(packId = "p", media = media)
+        assertEquals("p", draft.packId)
+        assertEquals(media, draft.media)
+        assertEquals(FrameMode.FIT, draft.frameMode)
+        assertEquals(0f, draft.clipStart)
+        assertEquals(10f, draft.clipEnd)
+        assertEquals(10f, draft.clipSeconds)
+        assertEquals(SoundSource.VIDEO_TRACK, draft.soundSource)
+        assertTrue(draft.soundEnabled)
+        assertEquals(0f, draft.soundStart)
+        assertEquals(10f, draft.soundEnd)
+        assertNull(draft.textOverlay)
+        assertFalse(draft.doodle)
+
+        val gifDraft = newDraft(packId = "p", media = MediaItem("m2", MediaKind.GIF, "anim.gif"))
+        assertEquals(SoundSource.AUDIO_FILE, gifDraft.soundSource)
     }
 
     @Test
@@ -157,12 +169,12 @@ class OndaDomainTest {
     }
 
     @Test
-    fun `kb fraction is clamped between 0 and 1`() {
-        assertEquals(0.824f, kbFraction(412, 500), 0.0001f)
-        assertEquals(1f, kbFraction(600, 500), 0.0001f)
-        assertEquals(0f, kbFraction(-3, 100), 0.0001f)
+    fun `published WhatsApp limits are kept as constants`() {
         assertEquals(100, WaRules.STATIC_MAX_KB)
         assertEquals(500, WaRules.ANIMATED_MAX_KB)
         assertEquals(256, WaRules.SOUND_MAX_KB)
+        assertEquals(512, WaRules.STICKER_PX)
+        assertEquals(10f, WaRules.MAX_CLIP_SECONDS)
+        assertEquals(24, WaRules.MAX_TEXT_LENGTH)
     }
 }

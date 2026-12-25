@@ -8,6 +8,9 @@
     <string name="home_hero_accent">sound.</string>
     <string name="home_subtitle">Turn photos, clips and GIFs into WhatsApp packs — then pick the exact sound that plays when they’re tapped.</string>
     <string name="home_your_packs">YOUR PACKS</string>
+    <string name="home_empty_title">No packs yet</string>
+    <string name="home_empty_body">Create your first pack and start filling it with stickers that have sound.</string>
+    <string name="home_empty_cta">Create my first pack</string>
     <string name="home_tip_title">A pack takes 3 to 30 stickers</string>
     <string name="home_tip_body">Keep them all static or all animated. Onda checks the WhatsApp rules for you.</string>
     <string name="home_footer_note" formatted="false">100% local · no account · no uploads</string>
@@ -22,7 +25,6 @@
     <string name="action_close">Close</string>
     <string name="pack_kind_animated">Animated</string>
     <string name="pack_kind_static">Static</string>
-    <string name="stickers_count">%1$d stickers</string>
     <string name="pack_meta">%1$s · %2$d stickers</string>
     <string name="pack_sound_count">%1$d with sound</string>
     <string name="pack_no_sound">No sound yet</string>
@@ -71,7 +73,7 @@
 
     <!-- About -->
     <string name="about_title">About Onda</string>
-    <string name="about_version">Version %1$s · frontend demo</string>
+    <string name="about_version">Version %1$s</string>
     <string name="about_body">Turn photos, videos and GIFs into WhatsApp sticker packs, with optional sound. Everything happens on your phone.</string>
     <string name="about_language">Language: follows your phone’s language (ES / EN)</string>
     <string name="about_disclaimer">Onda is an independent project, not affiliated with WhatsApp or Meta. Use only media and audio you have the rights to.</string>
@@ -84,8 +86,10 @@
     <string name="picker_tab_gifs">GIFs</string>
     <string name="picker_hint_photo">Photos become still stickers (WebP, up to 100 KB).</string>
     <string name="picker_hint_motion">Videos and GIFs become animated stickers (WebP, up to 500 KB and 10 s).</string>
-    <string name="picker_demo_note">Demo gallery — the real gallery comes with the backend.</string>
-    <string name="picker_kb">%1$d KB</string>
+    <string name="picker_empty_photos">Your photos will show up here</string>
+    <string name="picker_empty_videos">Your videos will show up here</string>
+    <string name="picker_empty_gifs">Your GIFs will show up here</string>
+    <string name="picker_empty_body">The real gallery connects once the backend is ready.</string>
 
     <!-- Editor step 1 -->
     <string name="editor_title_photo">New sticker</string>
@@ -106,10 +110,9 @@
     <string name="text_dialog_title">Sticker text</string>
     <string name="text_dialog_hint">Write something short (max 24)</string>
     <string name="text_dialog_remove">Remove text</string>
-    <string name="size_card_sticker">Sticker size</string>
-    <string name="size_out_of">%1$d / %2$d KB</string>
-    <string name="size_sub_static">512 × 512 · static WebP</string>
-    <string name="size_sub_animated">512 × 512 · animated WebP</string>
+    <string name="size_card_sticker">WhatsApp rules</string>
+    <string name="size_sub_static">512 × 512 · static WebP · up to 100 KB</string>
+    <string name="size_sub_animated">512 × 512 · animated WebP · up to 500 KB · max 10 s</string>
     <string name="editor_next">Next: add sound →</string>
     <string name="editor_next_caption">Sound is optional — you can skip it</string>
 
@@ -125,13 +128,13 @@
     <string name="sound_tag_off">No sound</string>
     <string name="sound_hint">Drag the handles to pick the exact moment</string>
     <string name="sound_from_video_track">From this video’s own audio track</string>
-    <string name="sound_file_caption">File: mi_audio.m4a</string>
+    <string name="sound_file_caption">Audio file from your phone</string>
     <string name="sound_toggle_title">Sound on this sticker</string>
     <string name="sound_toggle_sub">Optional — silent stickers still work</string>
-    <string name="sound_size_title">Sound size</string>
+    <string name="sound_size_title">Sound format</string>
     <string name="chip_opus">Opus · .opus</string>
     <string name="chip_mono">Mono</string>
-    <string name="chip_bitrate">32 kbps</string>
+    <string name="chip_max_kb">≤ 256 KB</string>
     <string name="chip_max">Max 10 s</string>
     <string name="sound_info">Muted by default — plays when the sticker is tapped.</string>
     <string name="sound_save">Save sticker</string>

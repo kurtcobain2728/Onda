@@ -47,8 +47,8 @@ import com.onda.stickers.state.OndaState
 import com.onda.stickers.ui.components.BrandGlyph
 import com.onda.stickers.ui.components.GhostButton
 import com.onda.stickers.ui.components.GradientButton
-import com.onda.stickers.ui.components.GradientTile
 import com.onda.stickers.ui.components.InfoNote
+import com.onda.stickers.ui.components.PackPlaceholder
 import com.onda.stickers.ui.components.OndaCard
 import com.onda.stickers.ui.components.OndaTextField
 import com.onda.stickers.ui.components.PillTag
@@ -253,10 +253,8 @@ private fun StickerViewerSheet(
     SheetBackdrop(onDismiss = onDismiss, bottom = false) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             StickerTile(
-                emoji = sticker.emoji,
                 hasSound = sticker.hasSound,
                 modifier = Modifier.size(176.dp),
-                emojiSize = 78.sp,
                 badgeSize = 28.dp,
             )
             Spacer(Modifier.height(12.dp))
@@ -306,11 +304,9 @@ private fun WhatsAppConfirmSheet(
         Spacer(Modifier.height(14.dp))
         OndaCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GradientTile(
-                    emoji = pack.stickers.firstOrNull()?.emoji ?: "✨",
-                    gradient = pack.stickers.firstOrNull()?.gradient ?: 0,
+                PackPlaceholder(
                     modifier = Modifier.size(52.dp),
-                    emojiSize = 26.sp,
+                    shape = RoundedCornerShape(16.dp),
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

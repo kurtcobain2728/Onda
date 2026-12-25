@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TextFields
@@ -44,14 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onda.stickers.R
@@ -61,7 +58,6 @@ import com.onda.stickers.domain.OndaToast
 import com.onda.stickers.domain.SoundSource
 import com.onda.stickers.domain.StickerDraft
 import com.onda.stickers.domain.WaRules
-import com.onda.stickers.domain.kbFraction
 import com.onda.stickers.domain.oneDecimal
 import com.onda.stickers.domain.sanitizeTrim
 import com.onda.stickers.state.OndaState
@@ -71,7 +67,6 @@ import com.onda.stickers.ui.components.DoodleOverlay
 import com.onda.stickers.ui.components.FilmstripTrimmer
 import com.onda.stickers.ui.components.GhostButton
 import com.onda.stickers.ui.components.GradientButton
-import com.onda.stickers.ui.components.MeterBar
 import com.onda.stickers.ui.components.OndaCard
 import com.onda.stickers.ui.components.OndaTopBar
 import com.onda.stickers.ui.components.PillTag
@@ -87,11 +82,11 @@ import com.onda.stickers.ui.theme.OndaCoral
 import com.onda.stickers.ui.theme.OndaDraftBg
 import com.onda.stickers.ui.theme.OndaDraftInk
 import com.onda.stickers.ui.theme.OndaInk
+import com.onda.stickers.ui.theme.OndaLabel
 import com.onda.stickers.ui.theme.OndaLine
 import com.onda.stickers.ui.theme.OndaMuted
 import com.onda.stickers.ui.theme.OndaPaper
 import com.onda.stickers.ui.theme.OndaTeal
-import com.onda.stickers.ui.theme.OndaTealBar
 import com.onda.stickers.ui.theme.OndaTealInk
 import com.onda.stickers.ui.theme.OndaTealSoft
 import com.onda.stickers.ui.theme.OndaType
@@ -131,7 +126,7 @@ private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDr
                 trailing = { StepPill(stringResource(R.string.editor_step, 1, 2)) },
             )
 
-            // Preview canvas
+            // Preview canvas (backend will draw the real frame here)
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
@@ -140,12 +135,17 @@ private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDr
                         .border(1.dp, OndaLine, RoundedCornerShape(30.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val emojiSize = when (draft.frameMode) {
-                        FrameMode.FIT -> 112.sp
-                        FrameMode.FILL -> 148.sp
-                        FrameMode.CUTOUT -> 128.sp
+                    val iconScale = when (draft.frameMode) {
+                        FrameMode.FIT -> 0.36f
+                        FrameMode.FILL -> 0.50f
+                        FrameMode.CUTOUT -> 0.42f
                     }
-                    Text(draft.media.emoji, fontSize = emojiSize, lineHeight = emojiSize)
+                    Icon(
+                        imageVector = Icons.Rounded.Image,
+                        contentDescription = null,
+                        tint = OndaLabel,
+                        modifier = Modifier.fillMaxSize(iconScale),
+                    )
                     if (draft.doodle) {
                         DoodleOverlay(Modifier.matchParentSize())
                     }
@@ -240,7 +240,6 @@ private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDr
                             start = draft.clipStart,
                             end = draft.clipEnd,
                             max = WaRules.MAX_CLIP_SECONDS,
-                            emoji = draft.media.emoji,
                             onStartDrag = { delta ->
                                 state.updateDraft { d ->
                                     val (s, e) = sanitizeTrim(d.clipStart + delta, d.clipEnd)
@@ -279,33 +278,14 @@ private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDr
                 )
             }
 
-            // Size meter
-            val limitKb = if (animated) WaRules.ANIMATED_MAX_KB else WaRules.STATIC_MAX_KB
-            val kb = draft.media.stickerKb
+            // WhatsApp limits for this sticker
             OndaCard(
                 modifier = Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.size_card_sticker), style = OndaType.CardTitle)
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = OndaInk, fontWeight = FontWeight.ExtraBold)) {
-                                    append(kb.toString())
-                                }
-                                append(" / $limitKb KB")
-                            },
-                            style = OndaType.Meta,
-                        )
-                    }
-                    Spacer(Modifier.height(9.dp))
-                    MeterBar(fraction = kbFraction(kb, limitKb))
-                    Spacer(Modifier.height(7.dp))
+                    Text(stringResource(R.string.size_card_sticker), style = OndaType.CardTitle)
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(
                             if (animated) R.string.size_sub_animated else R.string.size_sub_static,
@@ -424,7 +404,12 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                         .border(1.dp, OndaLine, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(draft.media.emoji, fontSize = 27.sp)
+                    Icon(
+                        imageVector = Icons.Rounded.Image,
+                        contentDescription = null,
+                        tint = OndaLabel,
+                        modifier = Modifier.fillMaxSize(0.45f),
+                    )
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -490,7 +475,7 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                 }
             }
 
-            // Waveform trimmer
+            // Waveform trimmer (backend will feed real amplitudes)
             OndaCard(
                 modifier = Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
@@ -597,39 +582,18 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                 }
             }
 
-            // Sound size
+            // Sound format (static WhatsApp limits, no mock numbers)
             OndaCard(
                 modifier = Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Column(Modifier.alpha(if (soundOn) 1f else 0.5f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.sound_size_title), style = OndaType.CardTitle)
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = OndaInk, fontWeight = FontWeight.ExtraBold)) {
-                                    append(draft.soundKb.toString())
-                                }
-                                append(" / ${WaRules.SOUND_MAX_KB} KB")
-                            },
-                            style = OndaType.Meta,
-                        )
-                    }
-                    Spacer(Modifier.height(9.dp))
-                    MeterBar(
-                        fraction = kbFraction(draft.soundKb, WaRules.SOUND_MAX_KB),
-                        brush = OndaTealBar,
-                        background = Color(0xFFECE6DC),
-                    )
-                    Spacer(Modifier.height(11.dp))
+                    Text(stringResource(R.string.sound_size_title), style = OndaType.CardTitle)
+                    Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip(stringResource(R.string.chip_opus))
                         Chip(stringResource(R.string.chip_mono))
-                        Chip(stringResource(R.string.chip_bitrate))
+                        Chip(stringResource(R.string.chip_max_kb))
                         Chip(stringResource(R.string.chip_max))
                     }
                 }

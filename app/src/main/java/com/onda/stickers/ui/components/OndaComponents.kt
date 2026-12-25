@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,12 +20,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
@@ -76,6 +78,7 @@ import com.onda.stickers.ui.theme.OndaDisabledInk
 import com.onda.stickers.ui.theme.OndaDraftBg
 import com.onda.stickers.ui.theme.OndaDraftInk
 import com.onda.stickers.ui.theme.OndaInk
+import com.onda.stickers.ui.theme.OndaLabel
 import com.onda.stickers.ui.theme.OndaLine
 import com.onda.stickers.ui.theme.OndaMuted
 import com.onda.stickers.ui.theme.OndaPaper
@@ -83,10 +86,7 @@ import com.onda.stickers.ui.theme.OndaSegmentIdle
 import com.onda.stickers.ui.theme.OndaSoft
 import com.onda.stickers.ui.theme.OndaTealGradient
 import com.onda.stickers.ui.theme.OndaType
-import com.onda.stickers.ui.theme.gradientBrush
-import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** Warm paper background with soft radial tints, like the README mockups. */
 fun Modifier.ondaBackground(): Modifier = this
@@ -197,19 +197,22 @@ fun OndaCard(
     }
 }
 
+/** Brand filler shown wherever a pack/sticker preview still has no artwork. */
 @Composable
-fun GradientTile(
-    emoji: String,
-    gradient: Int,
+fun PackPlaceholder(
     modifier: Modifier = Modifier,
-    emojiSize: TextUnit = 27.sp,
     shape: Shape = RoundedCornerShape(16.dp),
 ) {
     Box(
-        modifier = modifier.clip(shape).background(gradientBrush(gradient)),
+        modifier = modifier.clip(shape).background(BrandBrush),
         contentAlignment = Alignment.Center,
     ) {
-        Text(emoji, fontSize = emojiSize, lineHeight = emojiSize)
+        Icon(
+            imageVector = Icons.Rounded.EmojiEmotions,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.fillMaxSize(0.46f),
+        )
     }
 }
 
@@ -234,11 +237,9 @@ fun SpeakerBadge(modifier: Modifier = Modifier, size: Dp = 22.dp) {
 
 @Composable
 fun StickerTile(
-    emoji: String,
     hasSound: Boolean,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(18.dp),
-    emojiSize: TextUnit = 38.sp,
     badgeSize: Dp = 22.dp,
     onClick: (() -> Unit)? = null,
 ) {
@@ -248,7 +249,12 @@ fun StickerTile(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(emoji, fontSize = emojiSize, lineHeight = emojiSize)
+        Icon(
+            imageVector = Icons.Rounded.Image,
+            contentDescription = null,
+            tint = OndaLabel,
+            modifier = Modifier.fillMaxSize(0.40f),
+        )
         if (hasSound) {
             SpeakerBadge(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp),
@@ -685,7 +691,6 @@ fun FilmstripTrimmer(
     start: Float,
     end: Float,
     max: Float,
-    emoji: String,
     onStartDrag: (Float) -> Unit,
     onEndDrag: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -716,10 +721,7 @@ fun FilmstripTrimmer(
                                 .fillMaxHeight()
                                 .checkerboard(cell = 10.dp, shape = RoundedCornerShape(10.dp))
                                 .alpha(if (selected) 1f else 0.34f),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(emoji, fontSize = 23.sp)
-                        }
+                        )
                     }
                 }
                 Canvas(Modifier.fillMaxSize()) {
@@ -799,13 +801,10 @@ fun FilmstripTrimmer(
     }
 }
 
-private val WaveformBars: List<Float> = List(58) { i ->
-    val v = 0.55 * abs(sin(i * 0.37 + 0.6)) +
-        0.30 * abs(sin(i * 0.13 + 2.1)) +
-        0.15 * abs(sin(i * 0.73 + 0.2))
-    (0.14 + 0.86 * v).coerceIn(0.14, 1.0).toFloat()
-}
-
+/**
+ * Trims an audio clip on a 0..[max] timeline. [amplitudes] (0..1 peaks) come from
+ * the backend; while the list is empty the track shows a flat placeholder line.
+ */
 @Composable
 fun WaveformTrimmer(
     start: Float,
@@ -815,6 +814,7 @@ fun WaveformTrimmer(
     onEndDrag: (Float) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    amplitudes: List<Float> = emptyList(),
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
@@ -863,13 +863,23 @@ fun WaveformTrimmer(
                         .background(Color(0x14FF7A2F)),
                 )
                 Canvas(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-                    val n = WaveformBars.size
+                    val mid = size.height / 2f
+                    if (amplitudes.isEmpty()) {
+                        drawLine(
+                            color = Color(0xFFE6DCCE),
+                            start = Offset(0f, mid),
+                            end = Offset(size.width, mid),
+                            strokeWidth = 3.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                        return@Canvas
+                    }
+                    val n = amplitudes.size
                     val gap = 2.4.dp.toPx()
                     val barW = ((size.width - gap * (n - 1)) / n).coerceAtLeast(1f)
-                    val mid = size.height / 2f
                     val corner = CornerRadius(barW / 2f, barW / 2f)
-                    WaveformBars.forEachIndexed { index, fraction ->
-                        val h = (size.height * 0.86f) * fraction
+                    amplitudes.forEachIndexed { index, fraction ->
+                        val h = (size.height * 0.86f) * fraction.coerceIn(0.05f, 1f)
                         drawRoundRect(
                             color = Color(0xFFE6DCCE),
                             topLeft = Offset(index * (barW + gap), mid - h / 2f),
@@ -880,8 +890,8 @@ fun WaveformTrimmer(
                     val left = startFrac * size.width
                     val right = endFrac * size.width
                     clipRect(left = left, top = 0f, right = right, bottom = size.height) {
-                        WaveformBars.forEachIndexed { index, fraction ->
-                            val h = (size.height * 0.86f) * fraction
+                        amplitudes.forEachIndexed { index, fraction ->
+                            val h = (size.height * 0.86f) * fraction.coerceIn(0.05f, 1f)
                             drawRoundRect(
                                 brush = Brush.verticalGradient(listOf(Color(0xFFFFA11E), Color(0xFFFF5C39))),
                                 topLeft = Offset(index * (barW + gap), mid - h / 2f),

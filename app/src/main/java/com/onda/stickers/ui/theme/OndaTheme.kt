@@ -37,22 +37,7 @@ val OndaDisabledInk = Color(0xFFA79FB5)
 val OndaBarTrack = Color(0xFFF1E9DD)
 val OndaSegmentIdle = Color(0xFF8E839B)
 val OndaTealGradient = Brush.linearGradient(listOf(Color(0xFF12B5A1), Color(0xFF0B8E7C)))
-val OndaTealBar = Brush.linearGradient(listOf(Color(0xFF12B5A1), Color(0xFF59D5BF)))
 val BrandBrush = Brush.linearGradient(listOf(Color(0xFFFF4E3A), Color(0xFFFF9A1E)))
-
-val OndaGradients: List<List<Color>> = listOf(
-    listOf(Color(0xFFFF7A45), Color(0xFFFFC53D)),
-    listOf(Color(0xFFFFD36E), Color(0xFFFF9F45)),
-    listOf(Color(0xFF7CE0A0), Color(0xFF1CA574)),
-    listOf(Color(0xFFFFA3C7), Color(0xFFF75C8E)),
-    listOf(Color(0xFF9AD7FF), Color(0xFF3B82F6)),
-    listOf(Color(0xFFC4B5FD), Color(0xFF8B5CF6)),
-)
-
-fun gradientBrush(index: Int): Brush {
-    val pair = OndaGradients[index.mod(OndaGradients.size)]
-    return Brush.linearGradient(pair)
-}
 
 private fun variableFont(resId: Int, weight: Int) = Font(
     resId,

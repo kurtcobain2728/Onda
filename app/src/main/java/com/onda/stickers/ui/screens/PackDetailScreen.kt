@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,11 +52,11 @@ import com.onda.stickers.domain.canAddToWhatsApp
 import com.onda.stickers.domain.soundCount
 import com.onda.stickers.state.OndaState
 import com.onda.stickers.ui.components.GradientButton
-import com.onda.stickers.ui.components.GradientTile
 import com.onda.stickers.ui.components.InfoNote
 import com.onda.stickers.ui.components.MeterBar
 import com.onda.stickers.ui.components.OndaCard
 import com.onda.stickers.ui.components.OndaTopBar
+import com.onda.stickers.ui.components.PackPlaceholder
 import com.onda.stickers.ui.components.PillTag
 import com.onda.stickers.ui.components.RoundIconButton
 import com.onda.stickers.ui.components.SoftButton
@@ -65,8 +65,8 @@ import com.onda.stickers.ui.components.checkerboard
 import com.onda.stickers.ui.components.ondaBackground
 import com.onda.stickers.ui.theme.OndaDraftBg
 import com.onda.stickers.ui.theme.OndaDraftInk
-import com.onda.stickers.ui.theme.OndaInk
-import com.onda.stickers.ui.theme.OndaMuted
+import com.onda.stickers.ui.theme.OndaLabel
+import com.onda.stickers.ui.theme.OndaLine
 import com.onda.stickers.ui.theme.OndaPaper
 import com.onda.stickers.ui.theme.OndaTealInk
 import com.onda.stickers.ui.theme.OndaTealSoft
@@ -136,13 +136,9 @@ fun PackDetailScreen(state: OndaState, packId: String) {
                 modifier = Modifier.padding(horizontal = 18.dp).padding(top = 8.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(12.dp),
             ) {
-                val first = pack.stickers.firstOrNull()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GradientTile(
-                        emoji = first?.emoji ?: "✨",
-                        gradient = first?.gradient ?: 0,
+                    PackPlaceholder(
                         modifier = Modifier.size(62.dp),
-                        emojiSize = 30.sp,
                         shape = RoundedCornerShape(18.dp),
                     )
                     Spacer(Modifier.width(12.dp))
@@ -216,7 +212,6 @@ fun PackDetailScreen(state: OndaState, packId: String) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             rowItems.forEach { sticker ->
                                 StickerTile(
-                                    emoji = sticker.emoji,
                                     hasSound = sticker.hasSound,
                                     modifier = Modifier.weight(1f).aspectRatio(1f),
                                     onClick = { state.openSticker(pack.id, sticker.id) },
@@ -294,7 +289,12 @@ private fun EmptyPackCard(onAdd: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(64.dp).checkerboard(shape = RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("✨", fontSize = 30.sp)
+                Icon(
+                    imageVector = Icons.Rounded.EmojiEmotions,
+                    contentDescription = null,
+                    tint = OndaLabel,
+                    modifier = Modifier.fillMaxSize(0.45f),
+                )
             }
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.detail_empty_title), style = OndaType.CardTitle.copy(fontSize = 14.sp))

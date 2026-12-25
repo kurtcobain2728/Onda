@@ -8,6 +8,9 @@
     <string name="home_hero_accent">sonido.</string>
     <string name="home_subtitle">Convierte fotos, clips y GIFs en packs de WhatsApp — y elige el sonido exacto que suena cuando los tocan.</string>
     <string name="home_your_packs">TUS PACKS</string>
+    <string name="home_empty_title">Aún no tienes packs</string>
+    <string name="home_empty_body">Crea tu primer pack y empieza a llenarlo de stickers con sonido.</string>
+    <string name="home_empty_cta">Crear mi primer pack</string>
     <string name="home_tip_title">Un pack lleva de 3 a 30 stickers</string>
     <string name="home_tip_body">Todos estáticos o todos animados. Onda revisa las reglas de WhatsApp por ti.</string>
     <string name="home_footer_note" formatted="false">100% local · sin cuenta · sin subidas</string>
@@ -22,7 +25,6 @@
     <string name="action_close">Cerrar</string>
     <string name="pack_kind_animated">Animado</string>
     <string name="pack_kind_static">Estático</string>
-    <string name="stickers_count">%1$d stickers</string>
     <string name="pack_meta">%1$s · %2$d stickers</string>
     <string name="pack_sound_count">%1$d con sonido</string>
     <string name="pack_no_sound">Sin sonido aún</string>
@@ -71,7 +73,7 @@
 
     <!-- About -->
     <string name="about_title">Acerca de Onda</string>
-    <string name="about_version">Versión %1$s · demo de frontend</string>
+    <string name="about_version">Versión %1$s</string>
     <string name="about_body">Convierte fotos, videos y GIFs en packs de stickers para WhatsApp, con sonido opcional. Todo ocurre en tu teléfono.</string>
     <string name="about_language">Idioma: sigue el idioma de tu teléfono (ES / EN)</string>
     <string name="about_disclaimer">Onda es un proyecto independiente, sin afiliación con WhatsApp ni Meta. Usa solo contenido y audio con derechos.</string>
@@ -84,8 +86,10 @@
     <string name="picker_tab_gifs">GIFs</string>
     <string name="picker_hint_photo">Las fotos se convierten en stickers estáticos (WebP, hasta 100 KB).</string>
     <string name="picker_hint_motion">Los videos y GIFs se convierten en stickers animados (WebP, hasta 500 KB y 10 s).</string>
-    <string name="picker_demo_note">Galería de demostración — la galería real llega con el backend.</string>
-    <string name="picker_kb">%1$d KB</string>
+    <string name="picker_empty_photos">Aquí verás tus fotos</string>
+    <string name="picker_empty_videos">Aquí verás tus videos</string>
+    <string name="picker_empty_gifs">Aquí verás tus GIFs</string>
+    <string name="picker_empty_body">La galería real se conecta cuando el backend esté listo.</string>
 
     <!-- Editor step 1 -->
     <string name="editor_title_photo">Nuevo sticker</string>
@@ -106,10 +110,9 @@
     <string name="text_dialog_title">Texto en el sticker</string>
     <string name="text_dialog_hint">Escribe algo corto (máx. 24)</string>
     <string name="text_dialog_remove">Quitar texto</string>
-    <string name="size_card_sticker">Tamaño del sticker</string>
-    <string name="size_out_of">%1$d / %2$d KB</string>
-    <string name="size_sub_static">512 × 512 · WebP estático</string>
-    <string name="size_sub_animated">512 × 512 · WebP animado</string>
+    <string name="size_card_sticker">Reglas de WhatsApp</string>
+    <string name="size_sub_static">512 × 512 · WebP estático · hasta 100 KB</string>
+    <string name="size_sub_animated">512 × 512 · WebP animado · hasta 500 KB · máx. 10 s</string>
     <string name="editor_next">Siguiente: agregar sonido →</string>
     <string name="editor_next_caption">El sonido es opcional — puedes saltarlo</string>
 
@@ -125,13 +128,13 @@
     <string name="sound_tag_off">Sin sonido</string>
     <string name="sound_hint">Arrastra las manijas al momento exacto</string>
     <string name="sound_from_video_track">El audio del propio video</string>
-    <string name="sound_file_caption">Archivo: mi_audio.m4a</string>
+    <string name="sound_file_caption">Archivo de audio del teléfono</string>
     <string name="sound_toggle_title">Sonido en este sticker</string>
     <string name="sound_toggle_sub">Opcional — sin sonido también funciona</string>
-    <string name="sound_size_title">Tamaño del sonido</string>
+    <string name="sound_size_title">Formato del sonido</string>
     <string name="chip_opus">Opus · .opus</string>
     <string name="chip_mono">Mono</string>
-    <string name="chip_bitrate">32 kbps</string>
+    <string name="chip_max_kb">≤ 256 KB</string>
     <string name="chip_max">Máx. 10 s</string>
     <string name="sound_info">Silenciado por defecto — suena cuando tocan el sticker.</string>
     <string name="sound_save">Guardar sticker</string>

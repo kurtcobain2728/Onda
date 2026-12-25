@@ -34,8 +34,6 @@ enum class SoundSource {
 
 data class Sticker(
     val id: String,
-    val emoji: String,
-    val gradient: Int,
     val hasSound: Boolean = false,
     val soundSeconds: Float? = null,
     val textOverlay: String? = null,
@@ -51,39 +49,28 @@ data class StickerPack(
     val inWhatsApp: Boolean = false,
 )
 
-/** Frontend placeholder for a gallery item; the real backend replaces this with decoded media. */
-data class MediaSample(
+/** Metadata handed over by the gallery/backend; artwork and encoded files come later. */
+data class MediaItem(
     val id: String,
     val kind: MediaKind,
-    val emoji: String,
-    val gradient: Int,
     val label: String,
-    val stickerKb: Int,
-    val seconds: Float = 0f,
-    val soundKb: Int = 84,
 )
 
 data class StickerDraft(
     val packId: String,
-    val media: MediaSample,
+    val media: MediaItem,
     val frameMode: FrameMode = FrameMode.FIT,
     val clipStart: Float = 0f,
-    val clipEnd: Float = 4.7f,
+    val clipEnd: Float = WaRules.MAX_CLIP_SECONDS,
     val textOverlay: String? = null,
     val doodle: Boolean = false,
     val soundEnabled: Boolean = true,
     val soundSource: SoundSource = SoundSource.AUDIO_FILE,
-    val soundStart: Float = DEFAULT_SOUND_START,
-    val soundEnd: Float = DEFAULT_SOUND_END,
-    val soundKb: Int = 84,
+    val soundStart: Float = 0f,
+    val soundEnd: Float = WaRules.MAX_CLIP_SECONDS,
 ) {
     val clipSeconds: Float get() = clipEnd - clipStart
     val soundSeconds: Float get() = soundEnd - soundStart
-
-    companion object {
-        const val DEFAULT_SOUND_START = 0.8f
-        const val DEFAULT_SOUND_END = 6.9f
-    }
 }
 
 sealed interface OndaToast {
@@ -160,114 +147,8 @@ fun formatSeconds(seconds: Float): String {
 /** 6.1f -> "6.1" */
 fun oneDecimal(seconds: Float): String = String.format(Locale.US, "%.1f", seconds)
 
-fun kbFraction(kb: Int, maxKb: Int): Float {
-    if (maxKb <= 0) return 0f
-    return (kb.toFloat() / maxKb.toFloat()).coerceIn(0f, 1f)
-}
-
-fun newDraft(packId: String, media: MediaSample): StickerDraft {
-    val clipEnd = if (media.seconds > 0f) {
-        minOf(media.seconds, 4.7f)
-    } else {
-        4.7f
-    }.coerceAtLeast(WaRules.MIN_TRIM_SPAN)
-    return StickerDraft(
-        packId = packId,
-        media = media,
-        clipStart = 0f,
-        clipEnd = clipEnd,
-        soundSource = SoundSource.defaultFor(media.kind),
-        soundKb = media.soundKb,
-    )
-}
-
-// ---------------------------------------------------------------- mock catalog (static data until backend lands)
-
-private fun stickersWithSounds(
-    emojis: List<String>,
-    gradient: Int,
-    sounds: Map<Int, Float>,
-): List<Sticker> = emojis.mapIndexed { index, emoji ->
-    val sound = sounds[index]
-    Sticker(
-        id = "st-$gradient-$index",
-        emoji = emoji,
-        gradient = gradient,
-        hasSound = sound != null,
-        soundSeconds = sound,
-    )
-}
-
-fun seedPacks(): List<StickerPack> = listOf(
-    StickerPack(
-        id = "pack-reactions",
-        name = "Reacciones",
-        kind = PackKind.ANIMATED,
-        stickers = stickersWithSounds(
-            emojis = listOf("😹", "😂", "🥳", "🐸", "🤯", "👀", "💃", "🕺", "😻", "🔥", "🎉", "😎"),
-            gradient = 0,
-            sounds = mapOf(0 to 6.1f, 2 to 4.2f, 5 to 3.8f, 8 to 5.5f),
-        ),
-        inWhatsApp = true,
-    ),
-    StickerPack(
-        id = "pack-cafecito",
-        name = "Cafecito",
-        kind = PackKind.STATIC,
-        stickers = stickersWithSounds(
-            emojis = listOf("☕", "😌", "🥐", "🍩", "🧋"),
-            gradient = 1,
-            sounds = mapOf(0 to 3.2f, 2 to 4.6f),
-        ),
-        inWhatsApp = false,
-    ),
-    StickerPack(
-        id = "pack-memes",
-        name = "Memes",
-        kind = PackKind.ANIMATED,
-        stickers = stickersWithSounds(
-            emojis = listOf("🐸", "🐶", "💀", "🗿", "🤡", "👑", "🍿", "🎩"),
-            gradient = 2,
-            sounds = mapOf(0 to 2.4f, 1 to 3.1f, 2 to 2.8f, 3 to 4.4f, 4 to 3.6f, 5 to 2.9f, 6 to 5.2f, 7 to 3.3f),
-        ),
-        inWhatsApp = true,
-    ),
-    StickerPack(
-        id = "pack-gatitos",
-        name = "Gatitos",
-        kind = PackKind.STATIC,
-        stickers = stickersWithSounds(
-            emojis = listOf("🐱", "😻", "🙀", "😼", "😽", "😾"),
-            gradient = 3,
-            sounds = emptyMap(),
-        ),
-        inWhatsApp = false,
-    ),
-)
-
-fun seedPhotos(): List<MediaSample> = listOf(
-    MediaSample("photo-1", MediaKind.PHOTO, "☕", 1, "foto_01.jpg", 78),
-    MediaSample("photo-2", MediaKind.PHOTO, "🐱", 3, "foto_02.jpg", 64),
-    MediaSample("photo-3", MediaKind.PHOTO, "🌵", 2, "foto_03.jpg", 88),
-    MediaSample("photo-4", MediaKind.PHOTO, "🍕", 0, "foto_04.jpg", 72),
-    MediaSample("photo-5", MediaKind.PHOTO, "😎", 4, "foto_05.jpg", 81),
-    MediaSample("photo-6", MediaKind.PHOTO, "🐶", 5, "foto_06.jpg", 69),
-)
-
-fun seedVideos(): List<MediaSample> = listOf(
-    MediaSample("video-1", MediaKind.VIDEO, "🐸", 2, "video_01.mp4", 412, seconds = 9f),
-    MediaSample("video-2", MediaKind.VIDEO, "💃", 3, "video_02.mp4", 458, seconds = 14f),
-    MediaSample("video-3", MediaKind.VIDEO, "🎬", 4, "video_03.mp4", 395, seconds = 7f),
-    MediaSample("video-4", MediaKind.VIDEO, "⚽", 5, "video_04.mp4", 440, seconds = 11f),
-    MediaSample("video-5", MediaKind.VIDEO, "🎸", 0, "video_05.mp4", 428, seconds = 8f),
-    MediaSample("video-6", MediaKind.VIDEO, "🚀", 1, "video_06.mp4", 476, seconds = 16f),
-)
-
-fun seedGifs(): List<MediaSample> = listOf(
-    MediaSample("gif-1", MediaKind.GIF, "😹", 0, "gif_01.gif", 388, seconds = 6f),
-    MediaSample("gif-2", MediaKind.GIF, "🐱", 3, "gif_02.gif", 296, seconds = 4f),
-    MediaSample("gif-3", MediaKind.GIF, "🎉", 5, "gif_03.gif", 342, seconds = 8f),
-    MediaSample("gif-4", MediaKind.GIF, "👀", 4, "gif_04.gif", 318, seconds = 5f),
-    MediaSample("gif-5", MediaKind.GIF, "🌈", 1, "gif_05.gif", 362, seconds = 9f),
-    MediaSample("gif-6", MediaKind.GIF, "🐧", 2, "gif_06.gif", 334, seconds = 7f),
+fun newDraft(packId: String, media: MediaItem): StickerDraft = StickerDraft(
+    packId = packId,
+    media = media,
+    soundSource = SoundSource.defaultFor(media.kind),
 )

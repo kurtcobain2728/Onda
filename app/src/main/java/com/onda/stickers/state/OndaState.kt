@@ -4,7 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.onda.stickers.domain.MediaSample
+import com.onda.stickers.domain.MediaItem
 import com.onda.stickers.domain.OndaToast
 import com.onda.stickers.domain.PackKind
 import com.onda.stickers.domain.Sticker
@@ -17,7 +17,6 @@ import com.onda.stickers.domain.newDraft
 import com.onda.stickers.domain.packAccepts
 import com.onda.stickers.domain.renamed
 import com.onda.stickers.domain.replacePack
-import com.onda.stickers.domain.seedPacks
 import com.onda.stickers.domain.withSticker
 import com.onda.stickers.domain.withoutSticker
 
@@ -44,7 +43,7 @@ data class ToastEvent(val id: Long, val toast: OndaToast)
  * gallery, WhatsApp ContentProvider) it plugs in behind the same actions.
  */
 @Stable
-class OndaState(initialPacks: List<StickerPack> = seedPacks()) {
+class OndaState(initialPacks: List<StickerPack> = emptyList()) {
 
     var packs by mutableStateOf(initialPacks)
         private set
@@ -188,7 +187,7 @@ class OndaState(initialPacks: List<StickerPack> = seedPacks()) {
         screen = Screen.MediaPicker(packId)
     }
 
-    fun pickMedia(packId: String, media: MediaSample) {
+    fun pickMedia(packId: String, media: MediaItem) {
         val p = pack(packId) ?: return
         if (!p.canAddSticker()) {
             emit(OndaToast.LimitReached)
@@ -218,8 +217,6 @@ class OndaState(initialPacks: List<StickerPack> = seedPacks()) {
         val hasSound = withSound && d.soundEnabled
         val sticker = Sticker(
             id = nextId("st"),
-            emoji = d.media.emoji,
-            gradient = d.media.gradient,
             hasSound = hasSound,
             soundSeconds = if (hasSound) d.soundSeconds else null,
             textOverlay = d.textOverlay,
