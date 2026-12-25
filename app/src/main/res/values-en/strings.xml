@@ -4,7 +4,7 @@
 
     <!-- Home -->
     <string name="home_hero_line1">Your stickers,</string>
-    <string name="home_hero_prefix">with </string>
+    <string name="home_hero_prefix">"with "</string>
     <string name="home_hero_accent">sound.</string>
     <string name="home_subtitle">Turn photos, clips and GIFs into WhatsApp packs — then pick the exact sound that plays when they’re tapped.</string>
     <string name="home_your_packs">YOUR PACKS</string>

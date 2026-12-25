@@ -770,6 +770,7 @@ fun FilmstripTrimmer(
                         ),
                 )
             }
+            val maxLabelX = (fullWidth - 52.dp).coerceAtLeast(0.dp)
             Box(Modifier.fillMaxWidth().height(16.dp)) {
                 val labelStyle = TextStyle(
                     fontFamily = InterFamily,
@@ -779,13 +780,17 @@ fun FilmstripTrimmer(
                 )
                 Text(
                     text = formatSeconds(start),
-                    modifier = Modifier.offset(x = fullWidth * startFrac - 26.dp).width(52.dp),
+                    modifier = Modifier
+                        .offset(x = (fullWidth * startFrac - 26.dp).coerceIn(0.dp, maxLabelX))
+                        .width(52.dp),
                     textAlign = TextAlign.Center,
                     style = labelStyle,
                 )
                 Text(
                     text = formatSeconds(end),
-                    modifier = Modifier.offset(x = fullWidth * endFrac - 26.dp).width(52.dp),
+                    modifier = Modifier
+                        .offset(x = (fullWidth * endFrac - 26.dp).coerceIn(0.dp, maxLabelX))
+                        .width(52.dp),
                     textAlign = TextAlign.Center,
                     style = labelStyle,
                 )
@@ -822,6 +827,7 @@ fun WaveformTrimmer(
         val currentEndDrag by rememberUpdatedState(onEndDrag)
 
         Column(Modifier.fillMaxWidth()) {
+            val maxLabelX = (fullWidth - 52.dp).coerceAtLeast(0.dp)
             Box(Modifier.fillMaxWidth().height(18.dp)) {
                 val labelStyle = TextStyle(
                     fontFamily = InterFamily,
@@ -831,13 +837,17 @@ fun WaveformTrimmer(
                 )
                 Text(
                     text = formatSeconds(start),
-                    modifier = Modifier.offset(x = fullWidth * startFrac - 26.dp).width(52.dp),
+                    modifier = Modifier
+                        .offset(x = (fullWidth * startFrac - 26.dp).coerceIn(0.dp, maxLabelX))
+                        .width(52.dp),
                     textAlign = TextAlign.Center,
                     style = labelStyle,
                 )
                 Text(
                     text = formatSeconds(end),
-                    modifier = Modifier.offset(x = fullWidth * endFrac - 26.dp).width(52.dp),
+                    modifier = Modifier
+                        .offset(x = (fullWidth * endFrac - 26.dp).coerceIn(0.dp, maxLabelX))
+                        .width(52.dp),
                     textAlign = TextAlign.Center,
                     style = labelStyle,
                 )

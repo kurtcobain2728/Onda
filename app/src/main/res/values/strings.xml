@@ -4,7 +4,7 @@
 
     <!-- Home -->
     <string name="home_hero_line1">Tus stickers,</string>
-    <string name="home_hero_prefix">con </string>
+    <string name="home_hero_prefix">"con "</string>
     <string name="home_hero_accent">sonido.</string>
     <string name="home_subtitle">Convierte fotos, clips y GIFs en packs de WhatsApp — y elige el sonido exacto que suena cuando los tocan.</string>
     <string name="home_your_packs">TUS PACKS</string>
