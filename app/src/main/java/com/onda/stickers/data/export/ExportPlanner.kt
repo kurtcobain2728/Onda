@@ -76,9 +76,7 @@ object ExportPlanner {
     )
 
     fun opusArgs(
-        pcmPath: String,
-        sampleRate: Int,
-        channels: Int,
+        inputPath: String,
         startSeconds: Float,
         durationSeconds: Float,
         bitrateKbps: Int,
@@ -87,12 +85,10 @@ object ExportPlanner {
         val start = startSeconds.coerceIn(0f, WaRules.MAX_CLIP_SECONDS - 0.1f)
         val duration = durationSeconds.coerceIn(0.1f, WaRules.MAX_CLIP_SECONDS - start)
         return listOf(
-            "-f", "s16le",
-            "-ar", sampleRate.toString(),
-            "-ac", channels.toString(),
             "-ss", String.format(Locale.US, "%.3f", start),
+            "-i", inputPath,
             "-t", String.format(Locale.US, "%.3f", duration),
-            "-i", pcmPath,
+            "-vn",
             "-ac", "1",
             "-af", "loudnorm,aresample=48000:async=1:first_pts=0",
             "-c:a", "libopus",

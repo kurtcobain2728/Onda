@@ -65,25 +65,23 @@ class ExportPlannerTest {
     }
 
     @Test
-    fun `opus args use the official loudnorm recipe with clipping`() {
+    fun `opus args decode the input file with the official loudnorm recipe and clipping`() {
         val args = ExportPlanner.opusArgs(
-            pcmPath = "/tmp/pcm.raw",
-            sampleRate = 48_000,
-            channels = 2,
+            inputPath = "/tmp/audio.m4a",
             startSeconds = 1.25f,
             durationSeconds = 3.5f,
             bitrateKbps = 32,
             outputPath = "/tmp/sound.opus",
         )
-        assertTrue(args.containsAll(listOf("s16le", "loudnorm,aresample=48000:async=1:first_pts=0", "libopus", "32k", "ogg")))
-        assertEquals("48000", args[args.indexOf("-ar") + 1])
-        assertEquals("2", args[args.indexOf("-ac") + 1])
+        assertTrue(args.containsAll(listOf("-vn", "loudnorm,aresample=48000:async=1:first_pts=0", "libopus", "32k", "ogg")))
+        assertEquals("/tmp/audio.m4a", args[args.indexOf("-i") + 1])
         assertEquals("1.250", args[args.indexOf("-ss") + 1])
         assertEquals("3.500", args[args.indexOf("-t") + 1])
+        assertEquals("1", args[args.indexOf("-ac") + 1])
         assertEquals("-1", args[args.indexOf("-map_metadata") + 1])
         assertEquals("/tmp/sound.opus", args.last())
 
-        val clamped = ExportPlanner.opusArgs("/p", 48_000, 1, 11f, 99f, 32, "/o")
+        val clamped = ExportPlanner.opusArgs("/p", 11f, 99f, 32, "/o")
         val ss = clamped[clamped.indexOf("-ss") + 1].toFloat()
         val t = clamped[clamped.indexOf("-t") + 1].toFloat()
         assertTrue(ss <= 9.9f)

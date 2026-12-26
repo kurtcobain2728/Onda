@@ -148,10 +148,11 @@ build_abi() {
       --disable-asm --disable-zlib --disable-bzlib --disable-lzma --disable-iconv \
       --disable-ffplay --disable-ffprobe --disable-everything --enable-ffmpeg \
       --enable-protocol=file,pipe \
-      --enable-demuxer=rawvideo,pcm_s16le \
+      --enable-demuxer=rawvideo,pcm_s16le,mov,mp3,wav,flac,ogg,aac,matroska,amr \
       --enable-muxer=webp,ogg \
-      --enable-decoder=rawvideo,pcm_s16le \
+      --enable-decoder=rawvideo,pcm_s16le,aac,mp3,mp3float,flac,opus,vorbis,alac,pcm_s16be,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_u8,pcm_alaw,pcm_mulaw \
       --enable-encoder=libwebp,libwebp_anim,libopus \
+      --enable-parser=aac,mpegaudio,opus,flac,vorbis \
       --enable-filter=aresample,loudnorm,anull,aformat,scale,format,atrim,asetpts,null \
       --enable-bsf=opus_metadata \
       --enable-libwebp --enable-libopus \

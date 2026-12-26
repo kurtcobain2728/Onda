@@ -6,12 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Movie
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import com.onda.stickers.data.media.AudioPcm
+import com.onda.stickers.data.media.AudioSourcePreparer
 import com.onda.stickers.data.media.MediaFrames
 import com.onda.stickers.data.media.MediaImages
 import com.onda.stickers.domain.MediaKind
 import com.onda.stickers.domain.PackKind
-import com.onda.stickers.domain.SoundSource
 import com.onda.stickers.domain.StickerDraft
 import com.onda.stickers.domain.WaRules
 import kotlinx.coroutines.Dispatchers
@@ -299,25 +298,13 @@ class FfmpegStickerExporter(context: Context) : StickerExporter {
     // ------------------------------------------------------------------- sound
 
     private suspend fun encodeSound(ffmpeg: File, draft: StickerDraft, outFile: File): File {
-        val soundUri = when {
-            draft.soundSource == SoundSource.VIDEO_TRACK && draft.media.kind == MediaKind.VIDEO ->
-                draft.media.uri
-            else -> draft.audioUri
-        } ?: throw ExportException("No audio source selected")
-
         val start = draft.soundStart.coerceIn(0f, WaRules.MAX_CLIP_SECONDS - 0.1f)
         val seconds = (draft.soundEnd - draft.soundStart)
             .coerceIn(0.1f, WaRules.MAX_CLIP_SECONDS - start)
 
-        val pcmFile = File(appContext.cacheDir, "onda_pcm_${System.nanoTime()}.pcm")
+        val preparedInput = AudioSourcePreparer.prepare(appContext, draft)
+            ?: throw ExportException("No audio source selected or source is unreadable")
         try {
-            val info = AudioPcm.decodeFirstSeconds(
-                context = appContext,
-                uri = soundUri,
-                outFile = pcmFile,
-                maxSeconds = WaRules.MAX_CLIP_SECONDS,
-            ) ?: throw ExportException("Audio source has no decodable track")
-
             var lastSize = 0
             for (kbps in ExportPlanner.audioBitrateLadderKbps) {
                 val tmp = tempFor(outFile)
@@ -325,9 +312,7 @@ class FfmpegStickerExporter(context: Context) : StickerExporter {
                 val result = FfmpegProcess.run(
                     binary = ffmpeg,
                     args = ExportPlanner.opusArgs(
-                        pcmPath = info.file.absolutePath,
-                        sampleRate = info.sampleRate,
-                        channels = info.channels,
+                        inputPath = preparedInput.absolutePath,
                         startSeconds = start,
                         durationSeconds = seconds,
                         bitrateKbps = kbps,
@@ -355,7 +340,7 @@ class FfmpegStickerExporter(context: Context) : StickerExporter {
             }
             throw ExportException("Sound exceeds 256 KB after ladder (last=${lastSize / 1024} KB)")
         } finally {
-            pcmFile.delete()
+            preparedInput.delete()
         }
     }
 
