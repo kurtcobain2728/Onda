@@ -54,6 +54,12 @@ data class MediaItem(
     val id: String,
     val kind: MediaKind,
     val label: String,
+    /** Content URI of the original media on the device, when it comes from MediaStore. */
+    val uri: String? = null,
+    val durationMs: Long? = null,
+    val mimeType: String? = null,
+    val dateAddedSeconds: Long? = null,
+    val sizeBytes: Long? = null,
 )
 
 data class StickerDraft(

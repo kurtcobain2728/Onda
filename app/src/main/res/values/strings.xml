@@ -89,7 +89,11 @@
     <string name="picker_empty_photos">Aquí verás tus fotos</string>
     <string name="picker_empty_videos">Aquí verás tus videos</string>
     <string name="picker_empty_gifs">Aquí verás tus GIFs</string>
-    <string name="picker_empty_body">La galería real se conecta cuando el backend esté listo.</string>
+    <string name="picker_empty_body">No encontramos archivos de este tipo en tu teléfono.</string>
+    <string name="picker_loading">Cargando galería…</string>
+    <string name="picker_permission_title">Onda necesita ver tu galería</string>
+    <string name="picker_permission_body">Elige las fotos, videos o GIFs que quieres convertir en stickers. Nada sale de tu teléfono.</string>
+    <string name="picker_permission_button">Permitir acceso</string>
 
     <!-- Editor step 1 -->
     <string name="editor_title_photo">Nuevo sticker</string>

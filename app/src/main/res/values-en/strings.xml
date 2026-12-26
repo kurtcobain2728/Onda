@@ -89,7 +89,11 @@
     <string name="picker_empty_photos">Your photos will show up here</string>
     <string name="picker_empty_videos">Your videos will show up here</string>
     <string name="picker_empty_gifs">Your GIFs will show up here</string>
-    <string name="picker_empty_body">The real gallery connects once the backend is ready.</string>
+    <string name="picker_empty_body">We couldn’t find files of this type on your phone.</string>
+    <string name="picker_loading">Loading gallery…</string>
+    <string name="picker_permission_title">Onda needs to see your gallery</string>
+    <string name="picker_permission_body">Pick the photos, videos or GIFs you want to turn into stickers. Nothing leaves your phone.</string>
+    <string name="picker_permission_button">Allow access</string>
 
     <!-- Editor step 1 -->
     <string name="editor_title_photo">New sticker</string>
