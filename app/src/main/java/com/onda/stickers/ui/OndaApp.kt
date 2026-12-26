@@ -15,12 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onda.stickers.OndaApplication
 import com.onda.stickers.R
 import com.onda.stickers.domain.OndaToast
 import com.onda.stickers.state.OndaState
@@ -35,7 +37,14 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun OndaApp() {
-    val state = remember { OndaState() }
+    val context = LocalContext.current
+    val state = remember {
+        val app = context.applicationContext as? OndaApplication
+        OndaState(
+            exporter = app?.container?.stickerExporter,
+            scope = app?.container?.appScope,
+        )
+    }
     BackHandler(enabled = state.screen != Screen.Home || state.sheet != null) {
         state.back()
     }
@@ -95,4 +104,5 @@ private fun toastMessage(toast: OndaToast): String = when (toast) {
     OndaToast.Renamed -> stringResource(R.string.toast_renamed)
     OndaToast.LimitReached -> stringResource(R.string.detail_limit_reached)
     OndaToast.VoiceSoon -> stringResource(R.string.toast_voice_soon)
+    OndaToast.ExportFailed -> stringResource(R.string.toast_export_failed)
 }

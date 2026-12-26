@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onda.stickers.data.export.StickerExporter
 import com.onda.stickers.domain.MediaItem
 import com.onda.stickers.domain.OndaToast
 import com.onda.stickers.domain.PackKind
@@ -19,6 +20,10 @@ import com.onda.stickers.domain.renamed
 import com.onda.stickers.domain.replacePack
 import com.onda.stickers.domain.withSticker
 import com.onda.stickers.domain.withoutSticker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface Screen {
     data object Home : Screen
@@ -43,9 +48,17 @@ data class ToastEvent(val id: Long, val toast: OndaToast)
  * gallery, WhatsApp ContentProvider) it plugs in behind the same actions.
  */
 @Stable
-class OndaState(initialPacks: List<StickerPack> = emptyList()) {
+class OndaState(
+    initialPacks: List<StickerPack> = emptyList(),
+    private val exporter: StickerExporter? = null,
+    private val scope: CoroutineScope? = null,
+) {
 
     var packs by mutableStateOf(initialPacks)
+        private set
+
+    /** True while FFmpeg is exporting the current draft. */
+    var saving by mutableStateOf(false)
         private set
 
     var screen by mutableStateOf<Screen>(Screen.Home)
@@ -118,6 +131,7 @@ class OndaState(initialPacks: List<StickerPack> = emptyList()) {
 
     /** Returns true when there was something to go back to. */
     fun back(): Boolean {
+        if (saving) return true
         if (sheet != null) {
             sheet = null
             return true
@@ -208,6 +222,7 @@ class OndaState(initialPacks: List<StickerPack> = emptyList()) {
     }
 
     fun saveDraft(withSound: Boolean) {
+        if (saving) return
         val d = draft ?: return
         val p = pack(d.packId) ?: return
         if (!p.canAddSticker()) {
@@ -215,17 +230,58 @@ class OndaState(initialPacks: List<StickerPack> = emptyList()) {
             return
         }
         val hasSound = withSound && d.soundEnabled
-        val sticker = Sticker(
-            id = nextId("st"),
-            hasSound = hasSound,
-            soundSeconds = if (hasSound) d.soundSeconds else null,
-            textOverlay = d.textOverlay,
-            doodle = d.doodle,
-            frameMode = d.frameMode,
-        )
-        packs = packs.replacePack(p.withSticker(sticker))
-        draft = null
-        screen = Screen.PackDetail(p.id)
-        emit(OndaToast.StickerAdded(p.name, hasSound))
+        val stickerId = nextId("st")
+        val export = exporter
+        val coroutineScope = scope
+        if (export == null || coroutineScope == null) {
+            // Frontend-only fallback (no export engine wired).
+            val sticker = Sticker(
+                id = stickerId,
+                hasSound = hasSound,
+                soundSeconds = if (hasSound) d.soundSeconds else null,
+                textOverlay = d.textOverlay,
+                doodle = d.doodle,
+                frameMode = d.frameMode,
+            )
+            packs = packs.replacePack(p.withSticker(sticker))
+            draft = null
+            screen = Screen.PackDetail(p.id)
+            emit(OndaToast.StickerAdded(p.name, hasSound))
+            return
+        }
+        saving = true
+        coroutineScope.launch {
+            val result = runCatching {
+                export.export(d.copy(soundEnabled = hasSound), stickerId)
+            }
+            withContext(Dispatchers.Main.immediate) {
+                saving = false
+                result.onSuccess { exported ->
+                    val currentPack = pack(d.packId)
+                    if (currentPack != null && currentPack.canAddSticker()) {
+                        val sticker = Sticker(
+                            id = stickerId,
+                            hasSound = exported.hasSound,
+                            soundSeconds = exported.soundSeconds,
+                            textOverlay = d.textOverlay,
+                            doodle = d.doodle,
+                            frameMode = d.frameMode,
+                            artPath = exported.artPath,
+                            soundPath = exported.soundPath,
+                        )
+                        packs = packs.replacePack(currentPack.withSticker(sticker))
+                        if (draft == d) draft = null
+                        if (screen == Screen.Editor(d.packId, 2) || screen == Screen.Editor(d.packId, 1)) {
+                            screen = Screen.PackDetail(d.packId)
+                        }
+                        emit(OndaToast.StickerAdded(currentPack.name, exported.hasSound))
+                    } else {
+                        emit(OndaToast.LimitReached)
+                    }
+                }.onFailure { error ->
+                    emit(OndaToast.ExportFailed)
+                }
+            }
+        }
     }
 }

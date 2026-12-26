@@ -143,6 +143,7 @@
     <string name="sound_info">Muted by default — plays when the sticker is tapped.</string>
     <string name="sound_save">Save sticker</string>
     <string name="sound_skip">Skip sound — save it silent</string>
+    <string name="sound_saving">Exporting sticker…</string>
 
     <!-- Toasts -->
     <string name="toast_pack_created">Pack “%1$s” created</string>
@@ -152,4 +153,5 @@
     <string name="toast_added_whatsapp">Pack “%1$s” added to WhatsApp ✓ (demo)</string>
     <string name="toast_renamed">Pack renamed</string>
     <string name="toast_voice_soon">Voice recording is coming in v0.2</string>
+    <string name="toast_export_failed">Couldn’t export the sticker. Try again.</string>
 </resources>

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -730,15 +731,35 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                 .padding(top = 12.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            GradientButton(
-                text = stringResource(R.string.sound_save),
-                onClick = { state.saveDraft(withSound = true) },
-            )
-            Spacer(Modifier.height(4.dp))
-            GhostButton(
-                text = stringResource(R.string.sound_skip),
-                onClick = { state.saveDraft(withSound = false) },
-            )
+            if (state.saving) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    CircularProgressIndicator(
+                        color = OndaCoral,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.sound_saving),
+                        style = OndaType.CardTitle.copy(fontSize = 14.sp),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            } else {
+                GradientButton(
+                    text = stringResource(R.string.sound_save),
+                    onClick = { state.saveDraft(withSound = true) },
+                )
+                Spacer(Modifier.height(4.dp))
+                GhostButton(
+                    text = stringResource(R.string.sound_skip),
+                    onClick = { state.saveDraft(withSound = false) },
+                )
+            }
         }
     }
 }

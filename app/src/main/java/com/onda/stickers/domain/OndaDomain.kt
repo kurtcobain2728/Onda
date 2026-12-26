@@ -94,6 +94,7 @@ sealed interface OndaToast {
     data object Renamed : OndaToast
     data object LimitReached : OndaToast
     data object VoiceSoon : OndaToast
+    data object ExportFailed : OndaToast
 }
 
 // ---------------------------------------------------------------- pack rules

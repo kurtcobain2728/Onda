@@ -38,6 +38,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    packaging {
+        jniLibs {
+            // libffmpeg.so is an executable: it must be extracted (not loaded from the APK)
+            // so ProcessBuilder can run it from nativeLibraryDir.
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {
