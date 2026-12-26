@@ -17,6 +17,8 @@ Verification in this workspace: `:app:testDebugUnitTest` and `:app:assembleDebug
 + 7 WhatsApp policy). Device/emulator QA is still pending (no accelerated emulator or phone
 was attached here); see the checklist below.
 
+Detailed PDF report (Spanish, 29 pages): `docs/Onda-Backend-Report.pdf`.
+
 ## Architecture
 
 - **State/UI**: `AppContainer` (`OndaApplication.kt`) builds `OndaDatabase`, `OndaRepository`,
