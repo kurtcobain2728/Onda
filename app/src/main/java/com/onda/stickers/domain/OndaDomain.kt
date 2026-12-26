@@ -39,6 +39,10 @@ data class Sticker(
     val textOverlay: String? = null,
     val doodle: Boolean = false,
     val frameMode: FrameMode = FrameMode.FIT,
+    /** App-private path of the encoded WebP artwork (set once the export engine runs). */
+    val artPath: String? = null,
+    /** App-private path of the encoded sound file (.opus / .m4a), when [hasSound]. */
+    val soundPath: String? = null,
 )
 
 data class StickerPack(
@@ -74,6 +78,9 @@ data class StickerDraft(
     val soundSource: SoundSource = SoundSource.AUDIO_FILE,
     val soundStart: Float = 0f,
     val soundEnd: Float = WaRules.MAX_CLIP_SECONDS,
+    /** Content URI of the audio file picked from the phone (when using AUDIO_FILE). */
+    val audioUri: String? = null,
+    val audioLabel: String? = null,
 ) {
     val clipSeconds: Float get() = clipEnd - clipStart
     val soundSeconds: Float get() = soundEnd - soundStart

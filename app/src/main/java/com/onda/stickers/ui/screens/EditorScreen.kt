@@ -1,5 +1,8 @@
 package com.onda.stickers.ui.screens
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,9 +36,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,13 +50,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onda.stickers.R
+import com.onda.stickers.data.media.AudioPreviewPlayer
+import com.onda.stickers.data.media.AudioWaveform
+import com.onda.stickers.data.media.MediaFiles
+import com.onda.stickers.data.media.MediaFrames
 import com.onda.stickers.domain.FrameMode
 import com.onda.stickers.domain.MediaKind
 import com.onda.stickers.domain.OndaToast
@@ -64,6 +78,7 @@ import com.onda.stickers.state.OndaState
 import com.onda.stickers.ui.TextOverlayDialog
 import com.onda.stickers.ui.components.Chip
 import com.onda.stickers.ui.components.DoodleOverlay
+import com.onda.stickers.ui.components.EditorFrame
 import com.onda.stickers.ui.components.FilmstripTrimmer
 import com.onda.stickers.ui.components.GhostButton
 import com.onda.stickers.ui.components.GradientButton
@@ -110,6 +125,28 @@ fun EditorScreen(state: OndaState, packId: String, step: Int) {
 private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDraft) {
     val animated = draft.media.kind != MediaKind.PHOTO
     var showTextDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val mediaUri = draft.media.uri
+    val mediaKind = draft.media.kind
+    val filmstripFrames by produceState<List<ImageBitmap>>(
+        initialValue = emptyList(),
+        key1 = mediaUri,
+        key2 = mediaKind,
+        key3 = draft.media.durationMs,
+    ) {
+        value = if (mediaUri != null && mediaKind != MediaKind.PHOTO) {
+            MediaFrames.filmstrip(
+                context = context.applicationContext,
+                uri = mediaUri,
+                kind = mediaKind,
+                durationMs = draft.media.durationMs,
+                count = 6,
+                sizePx = 160,
+            ).map { it.asImageBitmap() }
+        } else {
+            emptyList()
+        }
+    }
 
     Box(Modifier.fillMaxSize().ondaBackground().statusBarsPadding().navigationBarsPadding()) {
         Column(
@@ -135,16 +172,13 @@ private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDr
                         .border(1.dp, OndaLine, RoundedCornerShape(30.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val iconScale = when (draft.frameMode) {
-                        FrameMode.FIT -> 0.36f
-                        FrameMode.FILL -> 0.50f
-                        FrameMode.CUTOUT -> 0.42f
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.Image,
-                        contentDescription = null,
-                        tint = OndaLabel,
-                        modifier = Modifier.fillMaxSize(iconScale),
+                    EditorFrame(
+                        uri = draft.media.uri,
+                        kind = draft.media.kind,
+                        timeMs = (draft.clipStart * 1000f).toLong(),
+                        sizePx = 512,
+                        contentScale = if (draft.frameMode == FrameMode.FILL) ContentScale.Crop else ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
                     )
                     if (draft.doodle) {
                         DoodleOverlay(Modifier.matchParentSize())
@@ -252,6 +286,7 @@ private fun FrameEditorScreen(state: OndaState, packId: String, draft: StickerDr
                                     d.copy(clipStart = s, clipEnd = e)
                                 }
                             },
+                            frames = filmstripFrames,
                         )
                     }
                 }
@@ -368,14 +403,66 @@ private fun ToolChip(
 @Composable
 private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDraft) {
     val pack = state.pack(packId)
+    val context = LocalContext.current
     val animated = draft.media.kind != MediaKind.PHOTO
     val soundOn = draft.soundEnabled
     var playing by remember { mutableStateOf(false) }
 
+    val soundUri = when {
+        draft.soundSource == SoundSource.VIDEO_TRACK && draft.media.kind == MediaKind.VIDEO -> draft.media.uri
+        else -> draft.audioUri
+    }
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            val label = MediaFiles.displayName(context, uri)
+            state.updateDraft {
+                it.copy(
+                    soundSource = SoundSource.AUDIO_FILE,
+                    audioUri = uri.toString(),
+                    audioLabel = label,
+                    soundEnabled = true,
+                )
+            }
+        }
+    }
+    val pickAudio: () -> Unit = { audioPicker.launch(arrayOf("audio/*")) }
+
+    val amplitudes by produceState<List<Float>>(
+        initialValue = emptyList(),
+        key1 = soundUri,
+    ) {
+        value = soundUri?.let { uri ->
+            AudioWaveform.extract(
+                context = context.applicationContext,
+                uri = uri,
+                maxSeconds = WaRules.MAX_CLIP_SECONDS,
+                bucketCount = 64,
+            )
+        } ?: emptyList()
+    }
+
+    val previewPlayer = remember { AudioPreviewPlayer(context.applicationContext) }
+    DisposableEffect(Unit) {
+        onDispose { previewPlayer.stop() }
+    }
+    LaunchedEffect(soundUri) {
+        previewPlayer.stop()
+        playing = false
+    }
     LaunchedEffect(playing) {
         if (playing) {
-            delay(1800)
-            playing = false
+            val durationMs = ((draft.soundEnd - draft.soundStart) * 1000f).toLong().coerceAtLeast(100L)
+            delay(durationMs)
+            if (playing) {
+                previewPlayer.stop()
+                playing = false
+            }
         }
     }
 
@@ -404,11 +491,13 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                         .border(1.dp, OndaLine, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Image,
-                        contentDescription = null,
-                        tint = OndaLabel,
-                        modifier = Modifier.fillMaxSize(0.45f),
+                    EditorFrame(
+                        uri = draft.media.uri,
+                        kind = draft.media.kind,
+                        timeMs = (draft.clipStart * 1000f).toLong(),
+                        sizePx = 160,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -432,7 +521,19 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                         .shadow(8.dp, CircleShape, clip = false, ambientColor = OndaCoral, spotColor = OndaCoral)
                         .clip(CircleShape)
                         .background(BrandBrush)
-                        .clickable { playing = !playing },
+                        .clickable {
+                            if (playing) {
+                                previewPlayer.stop()
+                                playing = false
+                            } else if (soundUri != null) {
+                                playing = previewPlayer.play(
+                                    soundUri,
+                                    (draft.soundStart * 1000f).toLong().coerceAtLeast(0L),
+                                )
+                            } else {
+                                pickAudio()
+                            }
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -446,7 +547,7 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
 
             // Sound source
             Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
-                if (animated) {
+                if (draft.media.kind == MediaKind.VIDEO) {
                     Segmented(
                         options = listOf(
                             stringResource(R.string.sound_source_video),
@@ -454,10 +555,10 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                         ),
                         selectedIndex = if (draft.soundSource == SoundSource.VIDEO_TRACK) 0 else 1,
                         onSelect = { index ->
-                            state.updateDraft {
-                                it.copy(
-                                    soundSource = if (index == 0) SoundSource.VIDEO_TRACK else SoundSource.AUDIO_FILE,
-                                )
+                            if (index == 0) {
+                                state.updateDraft { it.copy(soundSource = SoundSource.VIDEO_TRACK) }
+                            } else {
+                                pickAudio()
                             }
                         },
                     )
@@ -467,15 +568,15 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                             stringResource(R.string.sound_source_file),
                             stringResource(R.string.sound_source_voice_soon),
                         ),
-                        selectedIndex = 0,
+                        selectedIndex = if (draft.soundSource == SoundSource.AUDIO_FILE) 0 else 1,
                         onSelect = { index ->
-                            if (index == 1) state.notifyToast(OndaToast.VoiceSoon)
+                            if (index == 0) pickAudio() else state.notifyToast(OndaToast.VoiceSoon)
                         },
                     )
                 }
             }
 
-            // Waveform trimmer (backend will feed real amplitudes)
+            // Waveform trimmer with real decoded amplitudes
             OndaCard(
                 modifier = Modifier.padding(horizontal = 18.dp).padding(top = 12.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
@@ -521,20 +622,23 @@ private fun SoundEditorScreen(state: OndaState, packId: String, draft: StickerDr
                             }
                         },
                         enabled = soundOn,
+                        amplitudes = amplitudes,
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(5.dp).clip(CircleShape).background(OndaTeal))
                         Spacer(Modifier.width(6.dp))
+                        val sourceLabel = when {
+                            draft.soundSource == SoundSource.VIDEO_TRACK ->
+                                stringResource(R.string.sound_from_video_track)
+                            draft.audioLabel != null && draft.audioLabel.isNotBlank() -> draft.audioLabel
+                            else -> stringResource(R.string.sound_file_caption)
+                        }
                         Text(
-                            text = stringResource(
-                                if (draft.soundSource == SoundSource.VIDEO_TRACK) {
-                                    R.string.sound_from_video_track
-                                } else {
-                                    R.string.sound_file_caption
-                                },
-                            ),
+                            text = sourceLabel,
                             style = OndaType.Small.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

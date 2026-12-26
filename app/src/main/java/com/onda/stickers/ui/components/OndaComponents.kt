@@ -1,6 +1,7 @@
 package com.onda.stickers.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -695,6 +698,7 @@ fun FilmstripTrimmer(
     onEndDrag: (Float) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    frames: List<ImageBitmap> = emptyList(),
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
@@ -715,13 +719,27 @@ fun FilmstripTrimmer(
                     repeat(6) { index ->
                         val t = (index + 0.5f) / 6f
                         val selected = t in startFrac..endFrac
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .checkerboard(cell = 10.dp, shape = RoundedCornerShape(10.dp))
-                                .alpha(if (selected) 1f else 0.34f),
-                        )
+                        val frame = frames.getOrNull(index)
+                        if (frame != null) {
+                            Image(
+                                bitmap = frame,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .alpha(if (selected) 1f else 0.34f),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .checkerboard(cell = 10.dp, shape = RoundedCornerShape(10.dp))
+                                    .alpha(if (selected) 1f else 0.34f),
+                            )
+                        }
                     }
                 }
                 Canvas(Modifier.fillMaxSize()) {
