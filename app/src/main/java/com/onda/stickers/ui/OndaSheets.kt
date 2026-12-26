@@ -1,5 +1,10 @@
 package com.onda.stickers.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +43,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.onda.stickers.R
+import com.onda.stickers.data.whatsapp.AddPlan
+import com.onda.stickers.data.whatsapp.WhatsAppBridge
+import com.onda.stickers.domain.OndaToast
 import com.onda.stickers.domain.PackKind
 import com.onda.stickers.domain.Sticker
 import com.onda.stickers.domain.StickerPack
 import com.onda.stickers.domain.WaRules
+import com.onda.stickers.domain.artworkPath
 import com.onda.stickers.domain.oneDecimal
 import com.onda.stickers.domain.soundCount
 import com.onda.stickers.state.OndaSheet
@@ -62,6 +73,9 @@ import com.onda.stickers.ui.theme.OndaPaper
 import com.onda.stickers.ui.theme.OndaTealInk
 import com.onda.stickers.ui.theme.OndaTealSoft
 import com.onda.stickers.ui.theme.OndaType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SheetBackdrop(
@@ -116,6 +130,29 @@ fun SheetBackdrop(
 
 @Composable
 fun OndaSheetHost(state: OndaState) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val bridge = remember(context.applicationContext) { WhatsAppBridge(context.applicationContext) }
+    var pendingPackId by rememberSaveable { mutableStateOf<String?>(null) }
+    val addPackLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val packId = pendingPackId
+        pendingPackId = null
+        if (packId != null) {
+            if (result.resultCode == Activity.RESULT_OK) {
+                state.confirmAddToWhatsApp(packId)
+            } else {
+                val validationError = result.data?.getStringExtra(WhatsAppBridge.EXTRA_VALIDATION_ERROR)
+                if (!validationError.isNullOrBlank()) {
+                    Log.e("OndaWhatsApp", "WhatsApp rejected pack $packId: $validationError")
+                }
+                state.dismissSheet()
+                state.notifyToast(OndaToast.WhatsAppFailed)
+            }
+        }
+    }
+
     when (val sheet = state.sheet) {
         null -> Unit
         OndaSheet.NewPack -> NewPackSheet(
@@ -150,7 +187,36 @@ fun OndaSheetHost(state: OndaState) {
                 WhatsAppConfirmSheet(
                     pack = pack,
                     onDismiss = state::dismissSheet,
-                    onConfirm = { state.confirmAddToWhatsApp(pack.id) },
+                    onConfirm = {
+                        scope.launch {
+                            state.awaitPersistence()
+                            val current = state.pack(pack.id) ?: return@launch
+                            val plan = withContext(Dispatchers.IO) { bridge.plan(current) }
+                            when (plan) {
+                                is AddPlan.Launch -> {
+                                    pendingPackId = current.id
+                                    state.dismissSheet()
+                                    try {
+                                        addPackLauncher.launch(plan.intent)
+                                    } catch (_: ActivityNotFoundException) {
+                                        pendingPackId = null
+                                        state.notifyToast(OndaToast.WhatsAppMissing)
+                                    }
+                                }
+
+                                AddPlan.AlreadyAdded -> state.confirmAddToWhatsApp(current.id)
+                                AddPlan.MissingWhatsApp -> {
+                                    state.dismissSheet()
+                                    state.notifyToast(OndaToast.WhatsAppMissing)
+                                }
+
+                                AddPlan.UpdateWhatsAppRequired -> {
+                                    state.dismissSheet()
+                                    state.notifyToast(OndaToast.WhatsAppUpdateRequired)
+                                }
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -254,6 +320,7 @@ private fun StickerViewerSheet(
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             StickerTile(
                 hasSound = sticker.hasSound,
+                artPath = sticker.artPath,
                 modifier = Modifier.size(176.dp),
                 badgeSize = 28.dp,
             )
@@ -307,6 +374,7 @@ private fun WhatsAppConfirmSheet(
                 PackPlaceholder(
                     modifier = Modifier.size(52.dp),
                     shape = RoundedCornerShape(16.dp),
+                    artPath = pack.artworkPath(),
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

@@ -150,8 +150,11 @@
     <string name="toast_sticker_added">Sticker agregado a «%1$s»</string>
     <string name="toast_sticker_added_silent">Sticker agregado a «%1$s» sin sonido</string>
     <string name="toast_sticker_deleted">Sticker eliminado</string>
-    <string name="toast_added_whatsapp">Pack «%1$s» agregado a WhatsApp ✓ (demostración)</string>
+    <string name="toast_added_whatsapp">Pack «%1$s» agregado a WhatsApp ✓</string>
     <string name="toast_renamed">Pack renombrado</string>
     <string name="toast_voice_soon">Grabar voz llega en la v0.2</string>
     <string name="toast_export_failed">No se pudo exportar el sticker. Intenta de nuevo.</string>
+    <string name="toast_whatsapp_missing">WhatsApp no está instalado en este teléfono.</string>
+    <string name="toast_whatsapp_update_required">Actualiza WhatsApp a 2.26.48.10 o superior para agregar packs con sonido.</string>
+    <string name="toast_whatsapp_failed">No se agregó el pack a WhatsApp.</string>
 </resources>

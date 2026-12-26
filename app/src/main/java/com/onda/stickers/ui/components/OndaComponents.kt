@@ -205,16 +205,24 @@ fun OndaCard(
 fun PackPlaceholder(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(16.dp),
+    artPath: String? = null,
 ) {
     Box(
         modifier = modifier.clip(shape).background(BrandBrush),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.EmojiEmotions,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.fillMaxSize(0.46f),
+        ArtworkImage(
+            path = artPath,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            fallback = {
+                Icon(
+                    imageVector = Icons.Rounded.EmojiEmotions,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.fillMaxSize(0.46f),
+                )
+            },
         )
     }
 }
@@ -244,6 +252,7 @@ fun StickerTile(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(18.dp),
     badgeSize: Dp = 22.dp,
+    artPath: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Box(
@@ -252,11 +261,18 @@ fun StickerTile(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Image,
-            contentDescription = null,
-            tint = OndaLabel,
-            modifier = Modifier.fillMaxSize(0.40f),
+        ArtworkImage(
+            path = artPath,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            fallback = {
+                Icon(
+                    imageVector = Icons.Rounded.Image,
+                    contentDescription = null,
+                    tint = OndaLabel,
+                    modifier = Modifier.fillMaxSize(0.40f),
+                )
+            },
         )
         if (hasSound) {
             SpeakerBadge(

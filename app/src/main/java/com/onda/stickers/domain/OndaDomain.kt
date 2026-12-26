@@ -43,6 +43,10 @@ data class Sticker(
     val artPath: String? = null,
     /** App-private path of the encoded sound file (.opus / .m4a), when [hasSound]. */
     val soundPath: String? = null,
+    /** WhatsApp sticker emojis (1 to 3; WhatsApp rejects packs with a sticker without one). */
+    val emojis: List<String> = emptyList(),
+    /** Optional WhatsApp accessibility text (<= 125 chars static, <= 255 animated). */
+    val accessibilityText: String? = null,
 )
 
 data class StickerPack(
@@ -51,6 +55,10 @@ data class StickerPack(
     val kind: PackKind,
     val stickers: List<Sticker> = emptyList(),
     val inWhatsApp: Boolean = false,
+    /** App-private 96x96 PNG used as the WhatsApp tray image. */
+    val trayIconPath: String? = null,
+    /** Bumped whenever stickers or sounds change; served to WhatsApp as image_data_version. */
+    val imageDataVersion: Long = 1L,
 )
 
 /** Metadata handed over by the gallery/backend; artwork and encoded files come later. */
@@ -95,6 +103,9 @@ sealed interface OndaToast {
     data object LimitReached : OndaToast
     data object VoiceSoon : OndaToast
     data object ExportFailed : OndaToast
+    data object WhatsAppMissing : OndaToast
+    data object WhatsAppUpdateRequired : OndaToast
+    data object WhatsAppFailed : OndaToast
 }
 
 // ---------------------------------------------------------------- pack rules
@@ -115,14 +126,56 @@ fun PackKind.packAccepts(media: MediaKind): Boolean = when (this) {
 }
 
 fun StickerPack.withSticker(sticker: Sticker): StickerPack =
-    if (!canAddSticker()) this else copy(stickers = stickers + sticker, inWhatsApp = false)
+    if (!canAddSticker()) {
+        this
+    } else {
+        copy(
+            stickers = stickers + sticker,
+            inWhatsApp = false,
+            imageDataVersion = imageDataVersion + 1,
+        )
+    }
 
-fun StickerPack.withoutSticker(stickerId: String): StickerPack =
-    copy(stickers = stickers.filterNot { it.id == stickerId }, inWhatsApp = false)
+fun StickerPack.withoutSticker(stickerId: String): StickerPack {
+    val remaining = stickers.filterNot { it.id == stickerId }
+    return if (remaining.size == stickers.size) {
+        this
+    } else {
+        copy(
+            stickers = remaining,
+            inWhatsApp = false,
+            imageDataVersion = imageDataVersion + 1,
+        )
+    }
+}
 
 fun StickerPack.renamed(newName: String): StickerPack {
     val clean = newName.trim()
-    return if (clean.isEmpty() || clean == name) this else copy(name = clean, inWhatsApp = false)
+    return if (clean.isEmpty() || clean == name) {
+        this
+    } else {
+        copy(name = clean, inWhatsApp = false, imageDataVersion = imageDataVersion + 1)
+    }
+}
+
+/** Artwork shown on cards: the generated tray icon, falling back to the first sticker. */
+fun StickerPack.artworkPath(): String? =
+    trayIconPath?.takeIf { it.isNotBlank() } ?: stickers.firstOrNull()?.artPath?.takeIf { it.isNotBlank() }
+
+/** Defaults WhatsApp needs for every sticker (at least one emoji + accessibility text). */
+object StickerDefaults {
+    fun emojisFor(media: MediaKind): List<String> = when (media) {
+        MediaKind.PHOTO -> listOf("📷")
+        MediaKind.VIDEO -> listOf("🎬")
+        MediaKind.GIF -> listOf("✨")
+    }
+
+    fun accessibilityText(packKind: PackKind, draft: StickerDraft): String {
+        val limit = if (packKind == PackKind.ANIMATED) 255 else 125
+        val base = draft.textOverlay?.trim()?.takeIf { it.isNotEmpty() }
+            ?: draft.media.label.trim().ifEmpty { "Onda sticker" }
+        return base.take(limit)
+    }
 }
 
 fun StickerPack.markedInWhatsApp(): StickerPack =

@@ -16,7 +16,7 @@ object ExportPlanner {
     const val STICKER_SIZE = WaRules.STICKER_PX
 
     /** Highest quality first; each rung shrinks the file. */
-    val staticQualityLadder: List<Int> = listOf(85, 75, 65, 55, 45, 35, 25, 15, 8)
+    val staticQualityLadder: List<Int> = listOf(85, 75, 65, 55, 45, 35, 25, 15, 8, 4, 1)
 
     val animatedQualityLadder: List<WebpAttempt> = listOf(
         WebpAttempt(fps = 15, quality = 75),
@@ -26,6 +26,7 @@ object ExportPlanner {
         WebpAttempt(fps = 10, quality = 15),
         WebpAttempt(fps = 8, quality = 10),
         WebpAttempt(fps = 6, quality = 5),
+        WebpAttempt(fps = 4, quality = 3),
     )
 
     val audioBitrateLadderKbps: List<Int> = listOf(32, 24, 16)
@@ -118,12 +119,14 @@ object ExportPlanner {
         return hasWebpChunk(bytes, "ANIM") && hasWebpChunk(bytes, "ANMF")
     }
 
+    /** WhatsApp reads it at offset 28 (after the 27-byte Ogg page header + segment count). */
     fun isValidOpusOgg(bytes: ByteArray): Boolean =
-        bytes.size > 36 && ascii(bytes, 0, 4) == "OggS" && indexOf(bytes, "OpusHead".toByteArray(Charsets.US_ASCII)) >= 0
+        bytes.size >= 47 && ascii(bytes, 0, 4) == "OggS" && ascii(bytes, 28, 8) == "OpusHead"
 
-    /** Duration from the last Ogg page granule position (Opus granule rate is always 48 kHz). */
+    /** Duration from the last Ogg page granule position minus the OpusHead pre-skip (48 kHz units). */
     fun opusDurationSeconds(bytes: ByteArray): Float? {
-        if (bytes.size < 27 || ascii(bytes, 0, 4) != "OggS") return null
+        if (bytes.size < 47 || ascii(bytes, 0, 4) != "OggS" || ascii(bytes, 28, 8) != "OpusHead") return null
+        val preSkip = (bytes[38].toInt() and 0xFF) or ((bytes[39].toInt() and 0xFF) shl 8)
         var offset = 0
         var pages = 0
         var lastGranule = -1L
@@ -143,7 +146,8 @@ object ExportPlanner {
             offset += 27 + segments + bodySize
         }
         if (pages == 0 || lastGranule < 0L) return null
-        return lastGranule / 48_000f
+        val samples = (lastGranule - preSkip).coerceAtLeast(0L)
+        return samples / 48_000f
     }
 
     private fun hasWebpChunk(bytes: ByteArray, id: String): Boolean {

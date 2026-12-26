@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.onda.stickers.R
 import com.onda.stickers.domain.PackKind
 import com.onda.stickers.domain.WaRules
+import com.onda.stickers.domain.artworkPath
 import com.onda.stickers.domain.canAddSticker
 import com.onda.stickers.domain.canAddToWhatsApp
 import com.onda.stickers.domain.soundCount
@@ -140,6 +141,7 @@ fun PackDetailScreen(state: OndaState, packId: String) {
                     PackPlaceholder(
                         modifier = Modifier.size(62.dp),
                         shape = RoundedCornerShape(18.dp),
+                        artPath = pack.artworkPath(),
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -213,6 +215,7 @@ fun PackDetailScreen(state: OndaState, packId: String) {
                             rowItems.forEach { sticker ->
                                 StickerTile(
                                     hasSound = sticker.hasSound,
+                                    artPath = sticker.artPath,
                                     modifier = Modifier.weight(1f).aspectRatio(1f),
                                     onClick = { state.openSticker(pack.id, sticker.id) },
                                 )

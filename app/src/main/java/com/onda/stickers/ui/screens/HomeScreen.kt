@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.onda.stickers.R
 import com.onda.stickers.domain.PackKind
 import com.onda.stickers.domain.StickerPack
+import com.onda.stickers.domain.artworkPath
 import com.onda.stickers.domain.soundCount
 import com.onda.stickers.state.OndaState
 import com.onda.stickers.ui.components.BrandGlyph
@@ -80,7 +82,20 @@ fun HomeScreen(state: OndaState) {
             contentPadding = PaddingValues(bottom = 116.dp),
         ) {
             item { HomeHeader(state) }
-            if (state.packs.isEmpty()) {
+            if (state.loading && state.packs.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            color = Color(0xFFFF5C39),
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+            } else if (state.packs.isEmpty()) {
                 item {
                     HomeEmptyCard(
                         onCreate = state::openNewPack,
@@ -256,7 +271,7 @@ private fun PackCard(
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PackPlaceholder(modifier = Modifier.size(58.dp))
+        PackPlaceholder(modifier = Modifier.size(58.dp), artPath = pack.artworkPath())
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(pack.name, style = OndaType.PackName, maxLines = 1)

@@ -4,11 +4,13 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onda.stickers.data.db.OndaRepository
 import com.onda.stickers.data.export.StickerExporter
 import com.onda.stickers.domain.MediaItem
 import com.onda.stickers.domain.OndaToast
 import com.onda.stickers.domain.PackKind
 import com.onda.stickers.domain.Sticker
+import com.onda.stickers.domain.StickerDefaults
 import com.onda.stickers.domain.StickerDraft
 import com.onda.stickers.domain.StickerPack
 import com.onda.stickers.domain.canAddSticker
@@ -22,8 +24,10 @@ import com.onda.stickers.domain.withSticker
 import com.onda.stickers.domain.withoutSticker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 sealed interface Screen {
     data object Home : Screen
@@ -43,18 +47,23 @@ sealed interface OndaSheet {
 data class ToastEvent(val id: Long, val toast: OndaToast)
 
 /**
- * In-memory frontend state for the whole app. Every button in the demo calls
- * one of these actions; when the real backend arrives (FFmpeg encoding, real
- * gallery, WhatsApp ContentProvider) it plugs in behind the same actions.
+ * UI state for the whole app. Every action is applied in memory and mirrored
+ * to Room + private files through [OndaRepository]; sticker export runs the
+ * FFmpeg engine through [StickerExporter].
  */
 @Stable
 class OndaState(
     initialPacks: List<StickerPack> = emptyList(),
     private val exporter: StickerExporter? = null,
+    private val repository: OndaRepository? = null,
     private val scope: CoroutineScope? = null,
 ) {
 
     var packs by mutableStateOf(initialPacks)
+        private set
+
+    /** True while the initial Room load is running. */
+    var loading by mutableStateOf(repository != null)
         private set
 
     /** True while FFmpeg is exporting the current draft. */
@@ -73,10 +82,25 @@ class OndaState(
     var toast by mutableStateOf<ToastEvent?>(null)
         private set
 
-    private var sequence = 1000L
     private var toastSequence = 0L
+    private var lastPersist: Job? = null
 
-    private fun nextId(prefix: String) = "$prefix-${sequence++}"
+    init {
+        val repo = repository
+        val coroutineScope = scope
+        if (repo != null && coroutineScope != null) {
+            coroutineScope.launch {
+                val loaded = runCatching { repo.loadPacks() }.getOrDefault(emptyList())
+                withContext(Dispatchers.Main.immediate) {
+                    // Keep anything created in memory while the disk load was in flight.
+                    packs = (loaded + packs).distinctBy { it.id }
+                    loading = false
+                }
+            }
+        }
+    }
+
+    private fun nextId(prefix: String) = "$prefix-${UUID.randomUUID()}"
 
     fun pack(id: String): StickerPack? = packs.firstOrNull { it.id == id }
 
@@ -96,6 +120,28 @@ class OndaState(
 
     fun clearToast(id: Long) {
         if (toast?.id == id) toast = null
+    }
+
+    /** Serialized background write; later snapshots always land after earlier ones. */
+    private fun persist(snapshot: StickerPack, regenerateTray: Boolean) {
+        val repo = repository ?: return
+        val coroutineScope = scope ?: return
+        val previous = lastPersist
+        lastPersist = coroutineScope.launch {
+            previous?.join()
+            val saved = runCatching { repo.savePack(snapshot, regenerateTray) }.getOrNull() ?: return@launch
+            withContext(Dispatchers.Main.immediate) {
+                val current = pack(saved.id) ?: return@withContext
+                if (current.trayIconPath != saved.trayIconPath) {
+                    packs = packs.replacePack(current.copy(trayIconPath = saved.trayIconPath))
+                }
+            }
+        }
+    }
+
+    /** Suspends until every queued Room write finished (used before handing a pack to WhatsApp). */
+    suspend fun awaitPersistence() {
+        lastPersist?.join()
     }
 
     // ------------------------------------------------------------ navigation
@@ -162,6 +208,7 @@ class OndaState(
         sheet = null
         screen = Screen.PackDetail(created.id)
         emit(OndaToast.PackCreated(clean))
+        persist(created, regenerateTray = true)
     }
 
     fun renamePack(packId: String, newName: String) {
@@ -171,21 +218,32 @@ class OndaState(
         val changed = current.renamed(clean)
         if (changed != current) {
             packs = packs.replacePack(changed)
+            persist(changed, regenerateTray = false)
             emit(OndaToast.Renamed)
         }
         sheet = null
     }
 
     fun deleteSticker(packId: String, stickerId: String) {
-        updatePack(packId) { it.withoutSticker(stickerId) }
+        val current = pack(packId) ?: return
+        val updated = current.withoutSticker(stickerId)
+        if (updated != current) {
+            packs = packs.replacePack(updated)
+            persist(updated, regenerateTray = true)
+            emit(OndaToast.StickerDeleted)
+        }
         sheet = null
-        emit(OndaToast.StickerDeleted)
     }
 
+    /** Marks the pack as added after WhatsApp returned RESULT_OK. */
     fun confirmAddToWhatsApp(packId: String) {
         val p = pack(packId) ?: return
         if (!p.canAddToWhatsApp()) return
-        packs = packs.replacePack(p.markedInWhatsApp())
+        val updated = p.markedInWhatsApp()
+        if (updated != p) {
+            packs = packs.replacePack(updated)
+            persist(updated, regenerateTray = false)
+        }
         sheet = null
         emit(OndaToast.AddedToWhatsApp(p.name))
     }
@@ -234,16 +292,18 @@ class OndaState(
         val export = exporter
         val coroutineScope = scope
         if (export == null || coroutineScope == null) {
-            // Frontend-only fallback (no export engine wired).
-            val sticker = Sticker(
-                id = stickerId,
+            val sticker = buildSticker(
+                stickerId = stickerId,
+                draft = d,
+                pack = p,
                 hasSound = hasSound,
                 soundSeconds = if (hasSound) d.soundSeconds else null,
-                textOverlay = d.textOverlay,
-                doodle = d.doodle,
-                frameMode = d.frameMode,
+                artPath = null,
+                soundPath = null,
             )
-            packs = packs.replacePack(p.withSticker(sticker))
+            val updated = p.withSticker(sticker)
+            packs = packs.replacePack(updated)
+            persist(updated, regenerateTray = true)
             draft = null
             screen = Screen.PackDetail(p.id)
             emit(OndaToast.StickerAdded(p.name, hasSound))
@@ -259,17 +319,18 @@ class OndaState(
                 result.onSuccess { exported ->
                     val currentPack = pack(d.packId)
                     if (currentPack != null && currentPack.canAddSticker()) {
-                        val sticker = Sticker(
-                            id = stickerId,
+                        val sticker = buildSticker(
+                            stickerId = stickerId,
+                            draft = d,
+                            pack = currentPack,
                             hasSound = exported.hasSound,
                             soundSeconds = exported.soundSeconds,
-                            textOverlay = d.textOverlay,
-                            doodle = d.doodle,
-                            frameMode = d.frameMode,
                             artPath = exported.artPath,
                             soundPath = exported.soundPath,
                         )
-                        packs = packs.replacePack(currentPack.withSticker(sticker))
+                        val updatedPack = currentPack.withSticker(sticker)
+                        packs = packs.replacePack(updatedPack)
+                        persist(updatedPack, regenerateTray = true)
                         if (draft == d) draft = null
                         if (screen == Screen.Editor(d.packId, 2) || screen == Screen.Editor(d.packId, 1)) {
                             screen = Screen.PackDetail(d.packId)
@@ -278,10 +339,31 @@ class OndaState(
                     } else {
                         emit(OndaToast.LimitReached)
                     }
-                }.onFailure { error ->
+                }.onFailure {
                     emit(OndaToast.ExportFailed)
                 }
             }
         }
     }
+
+    private fun buildSticker(
+        stickerId: String,
+        draft: StickerDraft,
+        pack: StickerPack,
+        hasSound: Boolean,
+        soundSeconds: Float?,
+        artPath: String?,
+        soundPath: String?,
+    ): Sticker = Sticker(
+        id = stickerId,
+        hasSound = hasSound,
+        soundSeconds = soundSeconds,
+        textOverlay = draft.textOverlay,
+        doodle = draft.doodle,
+        frameMode = draft.frameMode,
+        artPath = artPath,
+        soundPath = soundPath,
+        emojis = StickerDefaults.emojisFor(draft.media.kind),
+        accessibilityText = StickerDefaults.accessibilityText(pack.kind, draft),
+    )
 }

@@ -42,6 +42,7 @@ fun OndaApp() {
         val app = context.applicationContext as? OndaApplication
         OndaState(
             exporter = app?.container?.stickerExporter,
+            repository = app?.container?.repository,
             scope = app?.container?.appScope,
         )
     }
@@ -105,4 +106,7 @@ private fun toastMessage(toast: OndaToast): String = when (toast) {
     OndaToast.LimitReached -> stringResource(R.string.detail_limit_reached)
     OndaToast.VoiceSoon -> stringResource(R.string.toast_voice_soon)
     OndaToast.ExportFailed -> stringResource(R.string.toast_export_failed)
+    OndaToast.WhatsAppMissing -> stringResource(R.string.toast_whatsapp_missing)
+    OndaToast.WhatsAppUpdateRequired -> stringResource(R.string.toast_whatsapp_update_required)
+    OndaToast.WhatsAppFailed -> stringResource(R.string.toast_whatsapp_failed)
 }
